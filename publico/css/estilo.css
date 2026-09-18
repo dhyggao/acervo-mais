@@ -616,6 +616,14 @@ main{padding-top:24px;padding-bottom:60px}
 .paginacao button:disabled{opacity:.45;cursor:default}
 .paginacao .posicao{font-size:13.5px;color:var(--tinta-fraca)}
 
+/* ---------- Duas portas: consultar sem conta tem o mesmo peso de entrar ---------- */
+.duasPortas{
+  display:flex;flex-direction:column;gap:6px;align-items:flex-start;
+  margin:0 0 20px;padding:0 0 18px;border-bottom:1px solid var(--linha);
+}
+.duasPortas span{font-size:13px;color:var(--tinta-fraca)}
+.comoBotao{text-decoration:none;display:inline-block}
+
 /* ---------- Paineis, formularios e tabelas ---------- */
 .painel{
   background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);
