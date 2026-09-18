@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar ou criar conta | Acervo+</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<a class="pulaLink" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <div class="barra">
+    <div class="envelope barraConteudo">
+      <img class="logoCiesa" src="img/ciesa.png" alt="CIESA, Centro Universitario de Ensino Superior do Amazonas" width="150" height="98">
+      <p class="marca"><a href="index.html" style="text-decoration:none;color:inherit">Acervo<span>+</span></a></p>
+      <p class="marcaTexto">Biblioteca do CIESA &middot; acervo físico</p>
+      <nav class="navTopo" id="navTopo" aria-label="Sua conta"></nav>
+    </div>
+  </div>
+</header>
+
+<main class="envelope" id="conteudo">
+
+  <section class="painel">
+    <h2>Entrar</h2>
+    <p class="explica">
+      A conta serve para guardar a sua lista de interesse. Para apenas pesquisar
+      o acervo, você não precisa de conta nenhuma.
+    </p>
+
+    <form class="formulario" id="formEntrar" novalidate>
+      <div class="campo largo">
+        <label for="entrarEmail">E-mail</label>
+        <input id="entrarEmail" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="campo largo">
+        <label for="entrarSenha">Senha</label>
+        <input id="entrarSenha" name="senha" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btEnviar" type="submit">Entrar</button>
+      <p class="recado" id="recadoEntrar" role="status" aria-live="polite"></p>
+    </form>
+
+    <p class="explica" style="margin-top:18px">
+      <a href="index.html">Consultar o acervo sem entrar</a>
+    </p>
+  </section>
+
+  <section class="painel">
+    <h2>Criar conta de aluno</h2>
+    <p class="explica">
+      Guardamos apenas o seu nome, e-mail e matrícula. Não registramos o que
+      você leu, e os relatórios que a biblioteca recebe são sempre somados,
+      nunca individuais.
+    </p>
+
+    <form class="formulario" id="formCadastro" novalidate>
+      <div class="campo largo">
+        <label for="cadNome">Nome completo</label>
+        <input id="cadNome" name="nome" autocomplete="name" required maxlength="160">
+        <span class="erro" id="erroNome"></span>
+      </div>
+      <div class="campo">
+        <label for="cadEmail">E-mail institucional</label>
+        <input id="cadEmail" name="email" type="email" autocomplete="email" required maxlength="190">
+        <span class="erro" id="erroEmail"></span>
+      </div>
+      <div class="campo">
+        <label for="cadMatricula">Matrícula</label>
+        <input id="cadMatricula" name="matricula" autocomplete="off" required maxlength="30">
+        <span class="erro" id="erroMatricula"></span>
+      </div>
+      <div class="campo largo">
+        <label for="cadSenha">Senha (mínimo de 8 caracteres)</label>
+        <input id="cadSenha" name="senha" type="password" autocomplete="new-password" required>
+        <span class="erro" id="erroSenha"></span>
+      </div>
+      <button class="btEnviar" type="submit">Criar conta</button>
+      <p class="recado" id="recadoCadastro" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+</main>
+
+<footer class="rodape">
+  <div class="envelope">
+    <p class="creditos">
+      Projeto Integrador &middot; Análise e Desenvolvimento de Sistemas &middot; CIESA
+    </p>
+  </div>
+</footer>
+
+<script src="js/tema.js"></script>
+<script src="js/sessao.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

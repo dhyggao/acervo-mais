@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha lista de interesse | Acervo+</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<a class="pulaLink" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <div class="barra">
+    <div class="envelope barraConteudo">
+      <img class="logoCiesa" src="img/ciesa.png" alt="CIESA, Centro Universitario de Ensino Superior do Amazonas" width="150" height="98">
+      <p class="marca"><a href="index.html" style="text-decoration:none;color:inherit">Acervo<span>+</span></a></p>
+      <p class="marcaTexto">Biblioteca do CIESA &middot; acervo físico</p>
+      <nav class="navTopo" id="navTopo" aria-label="Sua conta"></nav>
+    </div>
+  </div>
+</header>
+
+<main class="envelope" id="conteudo">
+  <section class="painel">
+    <div class="painelCab">
+      <h2>Minha lista de interesse</h2>
+      <a class="btExport" href="index.html">Voltar ao catálogo</a>
+    </div>
+    <p class="explica">
+      As publicações que você marcou para procurar na biblioteca. Isto não é
+      reserva: o catálogo mostra quais exemplares existem, e a situação de cada
+      um é confirmada no balcão.
+    </p>
+  </section>
+
+  <ol class="resultados" id="lista"></ol>
+  <p class="semDados" id="vazio" hidden>Você ainda não marcou nenhuma publicação.</p>
+</main>
+
+<footer class="rodape">
+  <div class="envelope">
+    <p class="creditos">Projeto Integrador &middot; Análise e Desenvolvimento de Sistemas &middot; CIESA</p>
+  </div>
+</footer>
+
+<script src="js/tema.js"></script>
+<script src="js/sessao.js"></script>
+<script src="js/capa.js"></script>
+<script src="js/interesses.js"></script>
+</body>
+</html>

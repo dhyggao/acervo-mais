@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acervo+ | Biblioteca do CIESA</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<a class="pulaLink" href="#resultados">Ir para os resultados</a>
+
+<header class="topo">
+  <div class="barra">
+    <div class="envelope barraConteudo">
+      <img class="logoCiesa" src="img/ciesa.png" alt="CIESA, Centro Universitario de Ensino Superior do Amazonas" width="150" height="98">
+      <p class="marca">Acervo<span>+</span></p>
+      <p class="marcaTexto">Biblioteca do CIESA &middot; acervo físico</p>
+      <nav class="navTopo" id="navTopo" aria-label="Sua conta"></nav>
+    </div>
+  </div>
+
+  <div class="faixa">
+    <div class="envelope">
+      <h1>O que você precisa ler?</h1>
+      <p class="apoio">
+        Digite o título, o nome do autor, o número do tombo ou o código.
+        Pode escrever só um pedaço: a busca encontra mesmo sem acento.
+      </p>
+
+      <form class="busca" id="formBusca" role="search">
+        <label class="sr-only" for="q">Pesquisar no acervo</label>
+        <input id="q" name="q" type="search" autocomplete="off"
+               placeholder="Ex.: chaui, calculo, 1245">
+        <button type="submit">Buscar</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="envelope" id="conteudo">
+
+  <section class="filtros" aria-label="Filtrar por área do conhecimento">
+    <p class="rotuloFiltro">Área do conhecimento</p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <div class="barraResultados">
+    <p class="contagem" id="contagem" role="status" aria-live="polite">Carregando o acervo…</p>
+    <label class="ordenar">
+      Ordenar por
+      <select id="ordem">
+        <option value="titulo">Título</option>
+        <option value="exemplares">Mais exemplares</option>
+        <option value="ano">Ano mais recente</option>
+      </select>
+    </label>
+  </div>
+
+  <p class="avisoExemplar">
+    Os números mostram quantos exemplares a biblioteca possui, não quantos estão
+    livres agora. A situação de cada exemplar é confirmada no balcão.
+  </p>
+
+  <ol class="resultados" id="resultados"></ol>
+
+  <nav class="paginacao" id="paginacao" aria-label="Paginação dos resultados"></nav>
+</main>
+
+<footer class="rodape">
+  <div class="envelope">
+    <p id="procedencia">&nbsp;</p>
+    <p>
+      Este catálogo cobre o <strong>acervo físico</strong> da biblioteca do CIESA.
+      Os livros digitais ficam na plataforma Minha Biblioteca, que é outro serviço.
+    </p>
+    <p class="creditos">
+      Projeto Integrador &middot; Análise e Desenvolvimento de Sistemas &middot; CIESA
+    </p>
+  </div>
+</footer>
+
+<script src="js/tema.js"></script>
+<script src="js/sessao.js"></script>
+<script src="js/capa.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

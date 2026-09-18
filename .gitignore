@@ -1,0 +1,26 @@
+# segredos: nunca versionar
+.env
+
+# dependencias
+node_modules/
+
+# relatorios de origem: pesados e fornecidos pela biblioteca
+dados/*.pdf
+dados/*.csv
+!dados/.gitkeep
+
+# capas enviadas
+publico/capas/*.jpg
+publico/capas/*.jpeg
+publico/capas/*.png
+!publico/capas/.gitkeep
+
+# temporarios
+uploads/
+*.log
+npm-debug.log*
+
+# sistema
+Thumbs.db
+desktop.ini
+.DS_Store

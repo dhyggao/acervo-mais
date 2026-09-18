@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão da biblioteca | Acervo+</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<a class="pulaLink" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <div class="barra">
+    <div class="envelope barraConteudo">
+      <img class="logoCiesa" src="img/ciesa.png" alt="CIESA, Centro Universitario de Ensino Superior do Amazonas" width="150" height="98">
+      <p class="marca"><a href="index.html" style="text-decoration:none;color:inherit">Acervo<span>+</span></a></p>
+      <p class="marcaTexto">Gestão da biblioteca</p>
+      <nav class="navTopo" id="navTopo" aria-label="Sua conta"></nav>
+    </div>
+  </div>
+</header>
+
+<main class="envelope" id="conteudo">
+
+  <div id="semAcesso" hidden>
+    <section class="painel">
+      <h2>Acesso restrito</h2>
+      <p class="explica">
+        Esta área é da equipe da biblioteca. Entre com uma conta de
+        bibliotecário ou administrador.
+      </p>
+      <p><a class="btExport" href="login.html">Entrar</a></p>
+    </section>
+  </div>
+
+  <div id="painelGestao" hidden>
+
+    <div class="metricas" id="metricas"></div>
+
+    <section class="painel">
+      <h2>Carregar uma lista da biblioteca</h2>
+      <p class="explica">
+        Envie a <strong>LISTA DE PUBLICAÇÕES POR GRUPO</strong> em PDF, ou um CSV
+        com as colunas do acervo. Carregar a mesma área de novo atualiza os
+        dados dela e não duplica nada.
+      </p>
+      <form class="formulario" id="formImportar">
+        <div class="campo largo">
+          <label for="arquivo">Arquivo (.pdf ou .csv)</label>
+          <input id="arquivo" name="arquivo" type="file" accept=".pdf,.csv" required>
+        </div>
+        <button class="btEnviar" type="submit">Importar</button>
+        <p class="recado" id="recadoImportar" role="status" aria-live="polite"></p>
+      </form>
+      <div id="relatorioImportacao"></div>
+    </section>
+
+    <section class="painel">
+      <div class="painelCab">
+        <h2>Demanda não atendida</h2>
+        <button class="btExport" type="button" id="expSemResultado">Exportar CSV</button>
+      </div>
+      <p class="explica">
+        Termos que os alunos pesquisaram e o acervo não respondeu. É a distância
+        entre o que procuram e o que existe na estante.
+      </p>
+      <div class="rolagem">
+        <table>
+          <thead><tr><th>Termo pesquisado</th><th class="num">Buscas</th><th>Última consulta</th></tr></thead>
+          <tbody id="tabSemResultado"></tbody>
+        </table>
+      </div>
+      <p class="semDados" id="vazioSemResultado" hidden>Nenhuma busca sem resultado registrada.</p>
+    </section>
+
+    <section class="painel">
+      <div class="painelCab">
+        <h2>Termos mais pesquisados</h2>
+        <button class="btExport" type="button" id="expMaisBuscados">Exportar CSV</button>
+      </div>
+      <div class="rolagem">
+        <table>
+          <thead><tr><th>Termo</th><th class="num">Buscas</th><th class="num">Resultados</th></tr></thead>
+          <tbody id="tabMaisBuscados"></tbody>
+        </table>
+      </div>
+      <p class="semDados" id="vazioMaisBuscados" hidden>Nenhuma pesquisa registrada ainda.</p>
+    </section>
+
+    <section class="painel">
+      <div class="painelCab">
+        <h2>Publicações mais marcadas pelos alunos</h2>
+        <button class="btExport" type="button" id="expInteresses">Exportar CSV</button>
+      </div>
+      <p class="explica">
+        Soma das listas de interesse. Os números são agregados: nenhuma linha
+        identifica um aluno.
+      </p>
+      <div class="rolagem">
+        <table>
+          <thead><tr><th>Publicação</th><th>Área</th><th class="num">Marcações</th><th class="num">Exemplares</th></tr></thead>
+          <tbody id="tabInteresses"></tbody>
+        </table>
+      </div>
+      <p class="semDados" id="vazioInteresses" hidden>Nenhuma publicação marcada ainda.</p>
+    </section>
+
+    <section class="painel">
+      <h2>Histórico de importações</h2>
+      <p class="explica">
+        Cada carga com o que o relatório declarou e o que o sistema leu. A coluna
+        de divergência é a prestação de contas da importação.
+      </p>
+      <div class="rolagem">
+        <table>
+          <thead><tr>
+            <th>Arquivo</th><th>Área</th><th>Emissão</th><th>Importado em</th>
+            <th class="num">Publicações</th><th class="num">Declarado</th>
+            <th class="num">Diverg.</th><th>Situação</th>
+          </tr></thead>
+          <tbody id="tabImportacoes"></tbody>
+        </table>
+      </div>
+      <p class="semDados" id="vazioImportacoes" hidden>Nenhuma importação registrada.</p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="rodape">
+  <div class="envelope">
+    <p class="creditos">Projeto Integrador &middot; Análise e Desenvolvimento de Sistemas &middot; CIESA</p>
+  </div>
+</footer>
+
+<script src="js/tema.js"></script>
+<script src="js/sessao.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

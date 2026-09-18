@@ -1,0 +1,77 @@
+"use strict";
+
+/**
+ * Acervo+ : servidor HTTP.
+ *
+ * Sobe com:  npm start
+ * Endereco:  http://localhost:3000
+ *
+ * O servidor e local. Ele serve os arquivos de publico/ e responde a API em
+ * /api. Nao ha nenhuma chamada para fora da maquina.
+ */
+
+require("dotenv").config();
+const path = require("node:path");
+const express = require("express");
+
+const { naoEncontrado, tratarErros } = require("./middleware/erros");
+const { criarSessao } = require("./middleware/sessao");
+const rotasPublicacoes = require("./rotas/publicacoes");
+const rotasAuth = require("./rotas/auth");
+const rotasInteresses = require("./rotas/interesses");
+const rotasImportacoes = require("./rotas/importacoes");
+const rotasRelatorios = require("./rotas/relatorios");
+const { consultar } = require("./db");
+
+const app = express();
+const PORTA = Number(process.env.PORTA || 3000);
+
+app.disable("x-powered-by");
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: false }));
+
+/* a sessao vem antes das rotas: /api/publicacoes le req.session para associar
+   a busca ao aluno quando ha login */
+app.use(criarSessao());
+
+/* arquivos da interface */
+app.use(express.static(path.join(__dirname, "..", "publico")));
+
+/* API */
+app.use("/api", rotasPublicacoes);
+app.use("/api", rotasAuth);
+app.use("/api", rotasInteresses);
+app.use("/api", rotasImportacoes);
+app.use("/api", rotasRelatorios);
+
+/* saude do servico, util para conferir se o banco responde */
+app.get("/api/saude", async (req, res) => {
+  try {
+    const [linha] = await consultar("SELECT COUNT(*) AS publicacoes FROM publicacao");
+    res.json({ ok: true, banco: "conectado", publicacoes: linha.publicacoes });
+  } catch (erro) {
+    res.status(503).json({
+      ok: false,
+      erro:
+        "O servidor subiu, mas nao conseguiu falar com o banco. " +
+        "Confira DB_USUARIO, DB_SENHA e DB_NOME no arquivo .env.",
+    });
+  }
+});
+
+app.use(naoEncontrado);
+app.use(tratarErros);
+
+if (require.main === module) {
+  app.listen(PORTA, () => {
+    console.log("");
+    console.log("  Acervo+ no ar");
+    console.log(`  Catalogo : http://localhost:${PORTA}`);
+    console.log(`  API      : http://localhost:${PORTA}/api/publicacoes?q=chaui`);
+    console.log("");
+    console.log("  Para encerrar, pressione Ctrl+C nesta janela.");
+    console.log("");
+  });
+}
+
+module.exports = app;
