@@ -1,0 +1,171 @@
+# Acervo+
+
+Sistema de consulta ao acervo **físico** da biblioteca do Centro Universitário de
+Ensino Superior do Amazonas (CIESA), desenvolvido no Projeto Integrador do curso
+de Análise e Desenvolvimento de Sistemas.
+
+Não substitui a plataforma Minha Biblioteca, que é o acervo digital contratado
+pela instituição. O Acervo+ cobre o acervo físico, que é outro conjunto de obras
+e tem outro problema de acesso.
+
+Base atual: **3.815 publicações**, **12.240 exemplares** e **32 áreas**,
+carregadas dos 33 relatórios em PDF emitidos pela própria biblioteca.
+
+## Como subir
+
+Precisa de Node 20 ou superior e de um servidor MySQL 8 ou MariaDB 10.5+.
+
+```bash
+npm install
+mysql -u root -p < sql/01_schema.sql
+mysql -u root -p < sql/02_seed.sql
+cp .env.example .env      # preencha DB_USUARIO, DB_SENHA e SESSAO_SEGREDO
+npm start
+```
+
+O catálogo abre em <http://localhost:3000>. Para encerrar, `Ctrl+C` na janela do
+terminal.
+
+O sistema é **local**: `localhost` é um endereço que só existe dentro da máquina
+que está rodando o servidor. Nenhum colega alcança esse endereço do computador
+dele, e o GitHub Pages não serve este projeto, porque Pages só entrega arquivos
+estáticos e aqui há Node e banco de dados.
+
+## Como importar as listas da biblioteca
+
+Coloque os relatórios em `dados/` e rode:
+
+```bash
+npm run importar -- "dados/Acervo Físico - Economia.pdf"
+```
+
+Aceita PDF no formato **LISTA DE PUBLICAÇÕES POR GRUPO** e CSV com as colunas
+`cod_publicacao;titulo;autor;ano;edicao;grupo;exemplares;tombos;arquivo_origem;data_relatorio`,
+mais as opcionais `assunto`, `editora` e `titulo_original`.
+
+A bibliotecária também importa pela tela, em **Gestão da biblioteca**, sem
+precisar de terminal.
+
+Reimportar a mesma área é idempotente: rodar duas vezes deixa o banco no mesmo
+estado. Verificado carregando os 33 arquivos duas vezes seguidas, com as
+publicações paradas em 3.815 e os exemplares em 12.240; só o histórico de
+importações cresce, que é a trilha de auditoria.
+
+## Como criar o primeiro usuário
+
+Preencha `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA` no `.env` e rode:
+
+```bash
+npm run criar-admin
+```
+
+A senha nunca fica no código nem em claro no banco: é gravada com hash bcrypt de
+custo 12. Depois disso, entre em <http://localhost:3000/login.html>.
+
+Alunos criam a própria conta pela tela. Consultar o acervo **não exige login**:
+a busca aberta é o que alimenta o relatório de demanda não atendida, que é o
+problema que a bibliotecária descreveu na entrevista.
+
+## Perfis e permissões
+
+| Perfil | Pode |
+|---|---|
+| visitante | consultar o acervo |
+| aluno | consultar e manter a lista de interesse |
+| bibliotecário | importar listas, ver relatórios e a lista de alunos |
+| admin | tudo, mais ativar e desativar contas |
+
+O bloqueio está no servidor. Esconder um botão na tela é conveniência, não
+segurança.
+
+## Dados pessoais
+
+Guardamos o mínimo: nome, e-mail e matrícula. A equipe da biblioteca vê **quem
+está cadastrado**, porque um pedido no balcão precisa ter dono, mas **não vê o
+que cada pessoa pesquisou nem quais títulos marcou**. Os relatórios de busca são
+sempre somados. Contas são desativadas, nunca apagadas, para não quebrar o
+histórico.
+
+## Correções de fato na especificação
+
+Duas afirmações do documento de construção não sobreviveram à conferência contra
+os 33 relatórios reais. As duas estão tratadas no código.
+
+**O tombo não é identificador único global.** A especificação pede `tombo` único
+no sistema inteiro. Dez números de tombo pertencem a duas ou três publicações
+diferentes, somando onze linhas em conflito: o tombo 1988, por exemplo, aparece
+em *Economia*, em *A loucura do trabalho* e em *Adolescência normal*. Com a
+restrição global o servidor responde `ERROR 1062` e a carga aborta. A unicidade
+aplicada é por publicação, que é verdadeira no dado, e a colisão entre
+publicações vira defeito registrado no log da importação.
+
+**O `pdf-parse` não lê estes PDFs na configuração padrão.** Ele devolve o texto
+sem espaço nenhum (`TITULOPUBLICAÇÃO:OQUEÉQUÍMICA`) e com as colunas fora da
+ordem visual: a linha `1  2ª  7990  1991` sai como `79902ª11991`, com o tombo
+antes do número do exemplar. Adivinhar onde termina um tombo de quatro dígitos é
+justamente a corrupção que a especificação manda evitar. A solução mantém a
+dependência exigida: `src/servicos/parserPdf.js` fornece ao `pdf-parse` uma
+função de renderização própria, que remonta linhas e colunas pelas coordenadas
+de cada fragmento.
+
+## Limitações conhecidas dos dados
+
+O total de exemplares declarado no rodapé de cada bloco **conta linhas, não
+exemplares físicos**. Somando os 33 arquivos dá 15.405 contra 12.418 tombos
+distintos, porque linhas de exemplar se repetem na origem. A contagem correta é
+sempre a de tombos distintos.
+
+Os relatórios **não trazem informação de empréstimo**. O sistema informa quantos
+exemplares existem e quais são os tombos, e nunca afirma que algum está
+disponível. A tela diz isso ao aluno em vez de deixá-lo concluir sozinho.
+
+Não há ISBN nem localização física, e os campos `assunto`, `editora` e
+`titulo_original` existem no banco mas ficam vazios: o sistema interno da
+biblioteca os possui, os PDFs não.
+
+O ano é texto, porque a fonte traz `(S.D)`, `[s.d]` e `[S. d.]`. Há sujeira de
+digitação preservada de propósito, como `CONVITE ÁFILOSOFIA` e `MAX, KARL` no
+lugar de Karl Marx: o dado original fica intacto no banco e a busca resolve,
+ignorando acento e maiúscula.
+
+Quatro publicações não têm nenhum exemplar, e são importadas com o defeito
+anotado em vez de descartadas em silêncio.
+
+Biologia aparece em dois arquivos, com emissões diferentes. São 33 relatórios e
+32 áreas: por isso o importador processa 3.862 publicações e o banco guarda
+3.815.
+
+## Testes
+
+```bash
+npm test
+```
+
+Cobrem o parser em todos os defeitos verificados da fonte: bloco simples, tombos
+repetidos, tombo de quatro dígitos sem truncar, ano não numérico, linha sem
+tombo, bloco partido por quebra de página com o marcador `{0:#}`, publicação sem
+exemplar e normalização de acento para busca.
+
+## Estrutura
+
+```
+sql/        esquema e dados iniciais
+src/
+  db.js         pool de conexões e transações
+  server.js     servidor Express
+  rotas/        publicacoes, auth, interesses, importacoes, relatorios, usuarios
+  servicos/     busca, importador, parserPdf, parserCsv, texto
+  middleware/   sessao, permissao, erros, limitador
+  scripts/      importar-cli, criar-admin
+publico/    interface: index, login, interesses, admin
+testes/     testes do parser
+dados/      relatórios de origem, fora do controle de versão
+```
+
+## Dependências além das listadas na especificação
+
+Nenhuma biblioteca extra foi adicionada. `src/servicos/texto.js` é um arquivo
+novo, fora da estrutura proposta, criado porque o parser e a busca precisam
+exatamente da mesma regra de normalização: duplicar essa função nos dois lugares
+é o caminho curto para as duas versões divergirem e a busca deixar de encontrar
+o que foi gravado.
