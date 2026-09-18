@@ -127,6 +127,41 @@
     ]);
   }
 
+  /* ------------------------------------------------ alunos cadastrados */
+
+  let atrasoBuscaUsuario = null;
+
+  async function carregarUsuarios(termo) {
+    const parametros = new URLSearchParams();
+    if (termo) parametros.set("q", termo);
+    const dados = await pedir("/api/usuarios?" + parametros.toString());
+
+    preencher("tabUsuarios", "vazioUsuarios", dados.itens, (u) => [
+      u.nome + (u.ativo ? "" : " (inativo)"),
+      u.email,
+      u.matricula || "—",
+      u.perfil,
+      { v: numero(u.marcacoes), classe: "num" },
+      dataHora(u.criado_em),
+      u.ultimo_acesso ? dataHora(u.ultimo_acesso) : "nunca entrou",
+    ]);
+  }
+
+  function ligarBuscaUsuarios() {
+    const campo = document.getElementById("buscaUsuario");
+    if (!campo) return;
+    campo.addEventListener("input", function () {
+      clearTimeout(atrasoBuscaUsuario);
+      atrasoBuscaUsuario = setTimeout(function () {
+        carregarUsuarios(campo.value.trim()).catch(function (erro) {
+          const vazio = document.getElementById("vazioUsuarios");
+          vazio.hidden = false;
+          vazio.textContent = erro.message;
+        });
+      }, 250);
+    });
+  }
+
   function baixar(caminho) {
     window.location.href = caminho;
   }
@@ -138,6 +173,14 @@
       baixar("/api/relatorios/mais-buscados?formato=csv");
     document.getElementById("expInteresses").onclick = () =>
       baixar("/api/relatorios/interesses?formato=csv");
+    const expUsuarios = document.getElementById("expUsuarios");
+    if (expUsuarios) {
+      expUsuarios.onclick = function () {
+        const campo = document.getElementById("buscaUsuario");
+        const termo = campo && campo.value.trim();
+        baixar("/api/usuarios?formato=csv" + (termo ? "&q=" + encodeURIComponent(termo) : ""));
+      };
+    }
   }
 
   function ligarImportacao() {
@@ -202,9 +245,11 @@
     elPainel.hidden = false;
     ligarExportacoes();
     ligarImportacao();
+    ligarBuscaUsuarios();
     try {
       await carregarResumo();
       await carregarRelatorios();
+      await carregarUsuarios("");
       await carregarImportacoes();
     } catch (erro) {
       const aviso = document.createElement("p");

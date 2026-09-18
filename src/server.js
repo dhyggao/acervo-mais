@@ -21,6 +21,7 @@ const rotasAuth = require("./rotas/auth");
 const rotasInteresses = require("./rotas/interesses");
 const rotasImportacoes = require("./rotas/importacoes");
 const rotasRelatorios = require("./rotas/relatorios");
+const rotasUsuarios = require("./rotas/usuarios");
 const { consultar } = require("./db");
 
 const app = express();
@@ -43,6 +44,7 @@ app.use("/api", rotasAuth);
 app.use("/api", rotasInteresses);
 app.use("/api", rotasImportacoes);
 app.use("/api", rotasRelatorios);
+app.use("/api", rotasUsuarios);
 
 /* saude do servico, util para conferir se o banco responde */
 app.get("/api/saude", async (req, res) => {

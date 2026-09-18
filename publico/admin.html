@@ -107,6 +107,33 @@
     </section>
 
     <section class="painel">
+      <div class="painelCab">
+        <h2>Alunos cadastrados</h2>
+        <button class="btExport" type="button" id="expUsuarios">Exportar CSV</button>
+      </div>
+      <p class="explica">
+        Quem tem conta no Acervo+. Serve para localizar o aluno no balcão quando
+        ele apresenta um pedido. <strong>Esta tela não mostra o que cada aluno
+        pesquisou nem quais títulos ele marcou</strong>: o que a pessoa procura
+        na biblioteca é dela, e os relatórios de busca continuam somados.
+      </p>
+      <div class="campo" style="max-width:340px;margin-bottom:12px">
+        <label for="buscaUsuario">Procurar por nome, e-mail ou matrícula</label>
+        <input id="buscaUsuario" type="search" autocomplete="off" placeholder="Ex.: maria, 20261234">
+      </div>
+      <div class="rolagem">
+        <table>
+          <thead><tr>
+            <th>Nome</th><th>E-mail</th><th>Matrícula</th><th>Perfil</th>
+            <th class="num">Marcações</th><th>Cadastro</th><th>Último acesso</th>
+          </tr></thead>
+          <tbody id="tabUsuarios"></tbody>
+        </table>
+      </div>
+      <p class="semDados" id="vazioUsuarios" hidden>Nenhuma conta encontrada.</p>
+    </section>
+
+    <section class="painel">
       <h2>Histórico de importações</h2>
       <p class="explica">
         Cada carga com o que o relatório declarou e o que o sistema leu. A coluna
