@@ -263,15 +263,71 @@
     }
   }
 
+  /* Com 33 areas, mostrar todas de uma vez enche seis linhas e empurra o
+     acervo para baixo da dobra. Fechado, aparecem as maiores, que cobrem a
+     maior parte do acervo; o resto fica a um clique. */
+  const AREAS_VISIVEIS = 8;
+  let areasCarregadas = [];
+  let expandido = false;
+
   async function carregarAreas() {
-    const lista = await pedir("/api/areas");
+    areasCarregadas = await pedir("/api/areas");
+    desenharChips();
+  }
+
+  function desenharChips() {
+    elChips.innerHTML = "";
 
     const todas = criarChip("", "Todas");
-    todas.setAttribute("aria-pressed", "true");
+    todas.setAttribute("aria-pressed", areaAtiva === "" ? "true" : "false");
     elChips.appendChild(todas);
 
-    for (const area of lista) {
-      elChips.appendChild(criarChip(area.nome, nomeBonito(area.nome) + " (" + numero(area.publicacoes) + ")"));
+    /* fechado: as maiores primeiro. aberto: ordem alfabetica, que e a util
+       para quem procura uma area especifica */
+    const porTamanho = areasCarregadas
+      .slice()
+      .sort((a, b) => Number(b.publicacoes) - Number(a.publicacoes));
+
+    let mostradas = expandido
+      ? areasCarregadas.slice()
+      : porTamanho.slice(0, AREAS_VISIVEIS);
+
+    /* a area filtrada nunca pode sumir da tela, mesmo estando fora das maiores */
+    if (areaAtiva && !mostradas.some((a) => a.nome === areaAtiva)) {
+      const ativa = areasCarregadas.find((a) => a.nome === areaAtiva);
+      if (ativa) mostradas = mostradas.concat([ativa]);
+    }
+
+    for (const area of mostradas) {
+      const chip = criarChip(
+        area.nome,
+        nomeBonito(area.nome) + " (" + numero(area.publicacoes) + ")"
+      );
+      chip.setAttribute("aria-pressed", area.nome === areaAtiva ? "true" : "false");
+      elChips.appendChild(chip);
+    }
+
+    const restantes = areasCarregadas.length - mostradas.length;
+    if (restantes > 0 || expandido) {
+      const alternar = document.createElement("button");
+      alternar.type = "button";
+      alternar.className = "chip maisAreas";
+      alternar.setAttribute("aria-expanded", String(expandido));
+      alternar.textContent = expandido
+        ? "Mostrar menos"
+        : "Ver todas as " + areasCarregadas.length + " áreas";
+      alternar.onclick = function () {
+        expandido = !expandido;
+        desenharChips();
+        if (typeof Acesso !== "undefined") {
+          Acesso.anunciar(
+            expandido
+              ? "Todas as " + areasCarregadas.length + " áreas estão visíveis."
+              : "Mostrando apenas as áreas maiores."
+          );
+        }
+      };
+      elChips.appendChild(alternar);
     }
   }
 
@@ -284,10 +340,9 @@
     botao.onclick = function () {
       areaAtiva = valor;
       pagina = 1;
-      for (const outro of elChips.querySelectorAll(".chip")) {
-        outro.setAttribute("aria-pressed", "false");
-      }
-      botao.setAttribute("aria-pressed", "true");
+      /* redesenha em vez de so trocar o aria-pressed: a area escolhida pode
+         estar fora das maiores e precisa continuar visivel ao fechar a lista */
+      desenharChips();
       carregar();
     };
     return botao;

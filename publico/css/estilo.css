@@ -520,11 +520,19 @@ main{padding-top:24px;padding-bottom:60px}
   margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.12em;
   text-transform:uppercase;color:var(--navy-claro);
 }
-.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+/* chips sao um filtro, nao o conteudo: peso visual menor que o das fichas */
 .chip{
-  border:1px solid var(--linha);background:var(--papel);color:var(--tinta-fraca);
-  border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer;
+  border:1px solid var(--linha);background:transparent;color:var(--tinta-fraca);
+  border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;cursor:pointer;
+  line-height:1.35;
 }
+/* o botao de abrir a lista nao e uma area: fica claramente diferente delas */
+.chip.maisAreas{
+  border-style:dashed;border-color:var(--linha-forte);color:var(--azul-escuro);
+  font-weight:600;
+}
+.chip.maisAreas:hover{border-style:solid}
 .chip:hover{border-color:var(--azul);color:var(--azul-escuro)}
 .chip[aria-pressed="true"]{
   background:var(--azul);border-color:var(--azul);color:var(--sobre-acento);
