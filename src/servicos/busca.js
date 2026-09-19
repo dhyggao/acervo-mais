@@ -29,13 +29,21 @@ const ORDENS = {
 /**
  * Monta a clausula WHERE e os parametros a partir dos filtros.
  */
-function montarCondicoes({ q, areaId }) {
+function montarCondicoes({ q, areaId, cursoId }) {
   const condicoes = [];
   const parametros = [];
 
   if (areaId) {
     condicoes.push("p.area_id = ?");
     parametros.push(areaId);
+  }
+
+  /* curso recorta pelo conjunto de areas ligadas a ele */
+  if (cursoId) {
+    condicoes.push(
+      "EXISTS (SELECT 1 FROM curso_area ca WHERE ca.curso_id = ? AND ca.area_id = p.area_id)"
+    );
+    parametros.push(cursoId);
   }
 
   for (const termo of quebrarTermos(q)) {
@@ -66,7 +74,7 @@ function montarCondicoes({ q, areaId }) {
  *
  * @returns {Promise<{itens: object[], total: number, pagina: number, porPagina: number}>}
  */
-async function buscar({ q = "", areaId = null, ordem = "titulo", pagina = 1, porPagina } = {}) {
+async function buscar({ q = "", areaId = null, cursoId = null, ordem = "titulo", pagina = 1, porPagina } = {}) {
   const tamanho = Math.min(
     Math.max(Number(porPagina) || POR_PAGINA_PADRAO, 1),
     POR_PAGINA_MAXIMO
@@ -75,7 +83,7 @@ async function buscar({ q = "", areaId = null, ordem = "titulo", pagina = 1, por
   const deslocamento = (numeroPagina - 1) * tamanho;
   const ordenacao = ORDENS[ordem] || ORDENS.titulo;
 
-  const { sql: onde, parametros } = montarCondicoes({ q, areaId });
+  const { sql: onde, parametros } = montarCondicoes({ q, areaId, cursoId });
 
   const [{ total }] = await consultar(
     `SELECT COUNT(*) AS total FROM publicacao p ${onde}`,

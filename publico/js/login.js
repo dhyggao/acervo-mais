@@ -37,6 +37,34 @@
     return { ok: resposta.ok, status: resposta.status, dados };
   }
 
+  /* mascara ao digitar: o campo aceita so digitos e vai formatando, para o
+     aluno enxergar o CPF do jeito que esta acostumado */
+  const campoCpf = document.getElementById("cadCpf");
+  if (campoCpf) {
+    campoCpf.addEventListener("input", function () {
+      const n = campoCpf.value.replace(/\D/g, "").slice(0, 11);
+      let saida = n;
+      if (n.length > 9) saida = n.slice(0, 3) + "." + n.slice(3, 6) + "." + n.slice(6, 9) + "-" + n.slice(9);
+      else if (n.length > 6) saida = n.slice(0, 3) + "." + n.slice(3, 6) + "." + n.slice(6);
+      else if (n.length > 3) saida = n.slice(0, 3) + "." + n.slice(3);
+      campoCpf.value = saida;
+    });
+  }
+
+  /* a lista de cursos vem do banco: a mesma que filtra o acervo */
+  fetch("/api/cursos", { headers: { Accept: "application/json" } })
+    .then((r) => r.json())
+    .then(function (dados) {
+      const lista = document.getElementById("listaCursos");
+      if (!lista || !dados.itens) return;
+      for (const curso of dados.itens) {
+        const opcao = document.createElement("option");
+        opcao.value = curso.nome;
+        lista.appendChild(opcao);
+      }
+    })
+    .catch(function () { /* o campo continua aceitando texto livre */ });
+
   formEntrar.addEventListener("submit", async function (evento) {
     evento.preventDefault();
     const botao = formEntrar.querySelector("button");
@@ -62,7 +90,7 @@
 
   formCadastro.addEventListener("submit", async function (evento) {
     evento.preventDefault();
-    limparErros("", ["Nome", "Email", "Matricula", "Senha"]);
+    limparErros("", ["Nome", "Email", "Matricula", "Cpf", "Curso", "Telefone", "Senha"]);
 
     const botao = formCadastro.querySelector("button");
     botao.disabled = true;
@@ -72,6 +100,9 @@
       nome: document.getElementById("cadNome").value,
       email: document.getElementById("cadEmail").value,
       matricula: document.getElementById("cadMatricula").value,
+      cpf: document.getElementById("cadCpf").value,
+      curso: document.getElementById("cadCurso").value,
+      telefone: document.getElementById("cadTelefone").value,
       senha: document.getElementById("cadSenha").value,
     });
 
@@ -79,7 +110,10 @@
 
     if (!resultado.ok) {
       if (resultado.dados.campos) {
-        const mapa = { nome: "Nome", email: "Email", matricula: "Matricula", senha: "Senha" };
+        const mapa = {
+          nome: "Nome", email: "Email", matricula: "Matricula",
+          cpf: "Cpf", curso: "Curso", telefone: "Telefone", senha: "Senha",
+        };
         for (const chave of Object.keys(resultado.dados.campos)) {
           const sufixo = mapa[chave];
           const span = document.getElementById("erro" + sufixo);

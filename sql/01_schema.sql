@@ -32,12 +32,20 @@ CREATE TABLE usuario (
   email           VARCHAR(190)  NOT NULL,
   senha_hash      VARCHAR(100)  NOT NULL,
   matricula       VARCHAR(30)   NULL,
+  cpf             VARCHAR(14)   NULL,
+  curso           VARCHAR(120)  NULL,
+  telefone        VARCHAR(20)   NULL,
   perfil          ENUM('aluno','bibliotecario','admin') NOT NULL DEFAULT 'aluno',
   ativo           TINYINT(1)    NOT NULL DEFAULT 1,
   criado_em       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ultimo_acesso   DATETIME      NULL,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_usuario_email (email)
+  UNIQUE KEY uq_usuario_email (email),
+  /* CPF e matricula identificam a pessoa na fila do balcao: dois alunos nao
+     podem dividir o mesmo. NULL segue permitido, porque contas de biblioteca
+     e administracao nao tem matricula. */
+  UNIQUE KEY uq_usuario_cpf (cpf),
+  UNIQUE KEY uq_usuario_matricula (matricula)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -182,6 +190,55 @@ CREATE TABLE circulacao (
   PRIMARY KEY (id),
   KEY ix_circulacao_tombo (tombo),
   CONSTRAINT fk_circulacao_importacao FOREIGN KEY (importacao_id) REFERENCES importacao(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- reserva
+-- O protocolo e o unico elo entre o pedido feito no celular e o atendimento no
+-- balcao. Ser UNIQUE no banco e o que garante que dois pedidos simultaneos nao
+-- recebam o mesmo numero.
+--
+-- Reserva NAO promete disponibilidade: os relatorios nao trazem situacao de
+-- emprestimo, entao o sistema registra a intencao e entrega um numero.
+-- ---------------------------------------------------------------------------
+CREATE TABLE reserva (
+  id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  protocolo      VARCHAR(20)  NOT NULL,
+  usuario_id     INT UNSIGNED NOT NULL,
+  publicacao_id  INT UNSIGNED NOT NULL,
+  situacao       ENUM('solicitada','retirada','cancelada') NOT NULL DEFAULT 'solicitada',
+  observacao     VARCHAR(300) NULL,
+  criado_em      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atendida_em    DATETIME     NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reserva_protocolo (protocolo),
+  KEY ix_reserva_usuario (usuario_id),
+  KEY ix_reserva_publicacao (publicacao_id),
+  KEY ix_reserva_situacao (situacao, criado_em),
+  CONSTRAINT fk_reserva_usuario    FOREIGN KEY (usuario_id)    REFERENCES usuario(id)    ON DELETE RESTRICT,
+  CONSTRAINT fk_reserva_publicacao FOREIGN KEY (publicacao_id) REFERENCES publicacao(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- curso e curso_area
+-- O agrupamento de areas por curso e TABELA, e nao constante no codigo, porque
+-- e provisorio: a bibliografia real vem das coordenacoes, e quando ela chegar a
+-- correcao e feita no banco, sem tocar em programa.
+-- ---------------------------------------------------------------------------
+CREATE TABLE curso (
+  id    INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome  VARCHAR(160) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_curso_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE curso_area (
+  curso_id  INT UNSIGNED NOT NULL,
+  area_id   INT UNSIGNED NOT NULL,
+  PRIMARY KEY (curso_id, area_id),
+  KEY ix_curso_area_area (area_id),
+  CONSTRAINT fk_curso_area_curso FOREIGN KEY (curso_id) REFERENCES curso(id) ON DELETE CASCADE,
+  CONSTRAINT fk_curso_area_area  FOREIGN KEY (area_id)  REFERENCES area(id)  ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

@@ -108,6 +108,28 @@
 
     <section class="painel">
       <div class="painelCab">
+        <h2>Fila de retirada</h2>
+        <button class="btExport" type="button" id="expFila">Exportar CSV</button>
+      </div>
+      <p class="explica">
+        Reservas em aberto, na ordem em que foram pedidas. O aluno apresenta o
+        protocolo no balcão. O CPF aparece mascarado aqui e completo apenas no
+        CSV de uso interno do setor.
+      </p>
+      <div class="rolagem">
+        <table>
+          <thead><tr>
+            <th>Protocolo</th><th>Aluno</th><th>Matrícula</th><th>CPF</th>
+            <th>Curso</th><th>Publicação</th><th>Pedida em</th><th>Atendimento</th>
+          </tr></thead>
+          <tbody id="tabFila"></tbody>
+        </table>
+      </div>
+      <p class="semDados" id="vazioFila" hidden>Nenhuma reserva em aberto.</p>
+    </section>
+
+    <section class="painel">
+      <div class="painelCab">
         <h2>Alunos cadastrados</h2>
         <button class="btExport" type="button" id="expUsuarios">Exportar CSV</button>
       </div>

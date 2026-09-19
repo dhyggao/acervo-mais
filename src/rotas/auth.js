@@ -14,6 +14,7 @@ const bcrypt = require("bcrypt");
 const { rota, ErroDeUso } = require("../middleware/erros");
 const { exigirLogin } = require("../middleware/permissao");
 const limitador = require("../middleware/limitador");
+const cpfUtil = require("../servicos/cpf");
 const { consultar, executar } = require("../db");
 
 const roteador = express.Router();
@@ -39,6 +40,7 @@ function publico(usuario) {
     nome: usuario.nome,
     email: usuario.email,
     matricula: usuario.matricula,
+    curso: usuario.curso,
     perfil: usuario.perfil,
   };
 }
@@ -53,12 +55,23 @@ roteador.post(
     const nome = texto(req.body.nome, 160);
     const email = texto(req.body.email, 190).toLowerCase();
     const matricula = texto(req.body.matricula, 30);
+    const curso = texto(req.body.curso, 120) || null;
+    const telefone = texto(req.body.telefone, 20) || null;
+    const cpf = cpfUtil.normalizar(req.body.cpf);
     const senha = String(req.body.senha || "");
 
     const problemas = {};
     if (nome.length < 3) problemas.nome = "Informe seu nome completo.";
     if (!emailValido(email)) problemas.email = "Informe um e-mail válido.";
-    if (matricula.length < 4) problemas.matricula = "Informe sua matrícula.";
+    /* a matricula aceita de 4 a 20 caracteres sem espaco: o padrao do CIESA
+       ainda nao foi informado, e essa regra deve apertar quando a secretaria
+       confirmar o formato */
+    if (!/^\S{4,20}$/.test(matricula)) {
+      problemas.matricula = "A matrícula tem de 4 a 20 caracteres, sem espaços.";
+    }
+    if (!cpfUtil.valido(req.body.cpf)) {
+      problemas.cpf = "CPF inválido. Confira os números digitados.";
+    }
     if (senha.length < SENHA_MINIMA) {
       problemas.senha = `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`;
     }
@@ -70,19 +83,24 @@ roteador.post(
       });
     }
 
+    /* e-mail, CPF e matricula sao unicos: duas pessoas dividindo qualquer um
+       deles quebraria a identificacao no balcao */
     const jaExiste = await consultar(
-      "SELECT id FROM usuario WHERE email = ? LIMIT 1",
-      [email]
+      "SELECT email, cpf, matricula FROM usuario WHERE email = ? OR cpf = ? OR matricula = ? LIMIT 1",
+      [email, cpf, matricula]
     );
     if (jaExiste.length) {
-      throw new ErroDeUso(409, "Já existe uma conta com este e-mail.");
+      const achado = jaExiste[0];
+      if (achado.email === email) throw new ErroDeUso(409, "Já existe uma conta com este e-mail.");
+      if (achado.cpf === cpf) throw new ErroDeUso(409, "Já existe uma conta com este CPF.");
+      throw new ErroDeUso(409, "Já existe uma conta com esta matrícula.");
     }
 
     const hash = await bcrypt.hash(senha, CUSTO_BCRYPT);
     const criado = await executar(
-      `INSERT INTO usuario (nome, email, senha_hash, matricula, perfil)
-       VALUES (?, ?, ?, ?, 'aluno')`,
-      [nome, email, hash, matricula]
+      `INSERT INTO usuario (nome, email, senha_hash, matricula, cpf, curso, telefone, perfil)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'aluno')`,
+      [nome, email, hash, matricula, cpf, curso, telefone]
     );
 
     req.session.usuarioId = criado.insertId;
@@ -90,7 +108,7 @@ roteador.post(
     req.session.nome = nome;
 
     res.status(201).json({
-      usuario: { id: criado.insertId, nome, email, matricula, perfil: "aluno" },
+      usuario: { id: criado.insertId, nome, email, matricula, curso, perfil: "aluno" },
     });
   })
 );
@@ -116,7 +134,7 @@ roteador.post(
     }
 
     const encontrados = await consultar(
-      "SELECT id, nome, email, senha_hash, matricula, perfil, ativo FROM usuario WHERE email = ? LIMIT 1",
+      "SELECT id, nome, email, senha_hash, matricula, curso, perfil, ativo FROM usuario WHERE email = ? LIMIT 1",
       [email]
     );
 
@@ -170,7 +188,7 @@ roteador.get(
       return res.json({ usuario: null });
     }
     const encontrados = await consultar(
-      "SELECT id, nome, email, matricula, perfil FROM usuario WHERE id = ? AND ativo = 1 LIMIT 1",
+      "SELECT id, nome, email, matricula, curso, perfil FROM usuario WHERE id = ? AND ativo = 1 LIMIT 1",
       [req.session.usuarioId]
     );
     if (!encontrados.length) {

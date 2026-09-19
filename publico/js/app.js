@@ -22,6 +22,7 @@
   const elProcedencia = document.getElementById("procedencia");
 
   let areaAtiva = "";
+  let cursoAtivo = "";
   let pagina = 1;
   let atraso = null;
   let requisicaoAtual = 0;
@@ -116,6 +117,44 @@
       }
     };
     acoes.appendChild(btInteresse);
+
+    /* Reservar so faz sentido quando existe exemplar: reservar o que nao tem
+       tombo registrado geraria um protocolo sem nada para retirar. */
+    if (total > 0) {
+      const btReserva = document.createElement("button");
+      btReserva.type = "button";
+      btReserva.className = "btAcao btReserva";
+      btReserva.textContent = "Reservar";
+      btReserva.onclick = async function () {
+        if (!Sessao.atual()) {
+          window.location.href = "login.html";
+          return;
+        }
+        btReserva.disabled = true;
+        const resposta = await fetch("/api/reservas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicacaoId: item.id }),
+        });
+        const dados = await resposta.json().catch(() => ({}));
+
+        if (resposta.ok) {
+          btReserva.textContent = "Reservado";
+          mostrarProtocolo(corpo, dados.protocolo, dados.recado);
+          if (typeof Acesso !== "undefined") {
+            Acesso.anunciar("Reserva registrada sob o protocolo " + dados.protocolo + ".");
+          }
+        } else if (resposta.status === 409) {
+          btReserva.textContent = "Já reservado";
+          mostrarProtocolo(corpo, null, dados.erro);
+        } else {
+          btReserva.disabled = false;
+          mostrarProtocolo(corpo, null, dados.erro || "Não foi possível reservar.");
+        }
+      };
+      acoes.appendChild(btReserva);
+    }
+
     corpo.appendChild(acoes);
 
     if (total > 0) {
@@ -165,6 +204,24 @@
 
     li.appendChild(corpo);
     return li;
+  }
+
+  /* o protocolo e o unico elo com o balcao: precisa ficar visivel na ficha,
+     e nao so num aviso que some */
+  function mostrarProtocolo(corpo, protocolo, recado) {
+    let caixa = corpo.querySelector(".recibo");
+    if (!caixa) {
+      caixa = document.createElement("p");
+      caixa.className = "recibo";
+      corpo.appendChild(caixa);
+    }
+    caixa.textContent = "";
+    if (protocolo) {
+      const forte = document.createElement("b");
+      forte.textContent = protocolo;
+      caixa.append("Protocolo ", forte, ". ");
+    }
+    caixa.append(recado || "");
   }
 
   function nomeBonito(area) {
@@ -226,6 +283,7 @@
       porPagina: String(POR_PAGINA),
     });
     if (areaAtiva) parametros.set("area", areaAtiva);
+    if (cursoAtivo) parametros.set("curso", cursoAtivo);
 
     try {
       const dados = await pedir("/api/publicacoes?" + parametros.toString());
@@ -273,6 +331,55 @@
   async function carregarAreas() {
     areasCarregadas = await pedir("/api/areas");
     desenharChips();
+  }
+
+  /* Curso e area sao recortes concorrentes do mesmo acervo: escolher um solta
+     o outro, senao o cruzamento devolve lista vazia sem explicar o motivo. */
+  async function carregarCursos() {
+    const elCursos = document.getElementById("chipsCurso");
+    if (!elCursos) return;
+    const dados = await pedir("/api/cursos");
+
+    function marcar(valor) {
+      for (const c of elCursos.querySelectorAll(".chip")) {
+        c.setAttribute("aria-pressed", String(c.dataset.curso === valor));
+      }
+    }
+
+    const todos = document.createElement("button");
+    todos.type = "button";
+    todos.className = "chip";
+    todos.dataset.curso = "";
+    todos.textContent = "Todos";
+    todos.setAttribute("aria-pressed", cursoAtivo ? "false" : "true");
+    todos.onclick = function () {
+      cursoAtivo = "";
+      pagina = 1;
+      marcar("");
+      carregar();
+    };
+    elCursos.appendChild(todos);
+
+    for (const curso of dados.itens) {
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "chip";
+      botao.dataset.curso = curso.nome;
+      botao.textContent = curso.nome + " (" + numero(curso.publicacoes) + ")";
+      botao.setAttribute("aria-pressed", curso.nome === cursoAtivo ? "true" : "false");
+      botao.onclick = function () {
+        cursoAtivo = curso.nome;
+        areaAtiva = "";
+        pagina = 1;
+        marcar(curso.nome);
+        desenharChips();
+        carregar();
+      };
+      elCursos.appendChild(botao);
+    }
+
+    const nota = document.getElementById("notaCurso");
+    if (nota) nota.textContent = dados.aviso;
   }
 
   function desenharChips() {
@@ -339,6 +446,15 @@
     botao.setAttribute("aria-pressed", "false");
     botao.onclick = function () {
       areaAtiva = valor;
+      if (valor) {
+        cursoAtivo = "";
+        const elCursos = document.getElementById("chipsCurso");
+        if (elCursos) {
+          for (const c of elCursos.querySelectorAll(".chip")) {
+            c.setAttribute("aria-pressed", String(c.dataset.curso === ""));
+          }
+        }
+      }
       pagina = 1;
       /* redesenha em vez de so trocar o aria-pressed: a area escolhida pode
          estar fora das maiores e precisa continuar visivel ao fechar a lista */
@@ -408,6 +524,8 @@
     const parametros = new URLSearchParams(location.search);
     const areaPedida = parametros.get("area");
     if (areaPedida) areaAtiva = areaPedida;
+    const cursoPedido = parametros.get("curso");
+    if (cursoPedido) cursoAtivo = cursoPedido;
     const termoPedido = parametros.get("q");
     if (termoPedido) elBusca.value = termoPedido;
   } catch (e) {
@@ -416,6 +534,9 @@
 
   carregarAreas().catch(function (erro) {
     elChips.textContent = "Não foi possível carregar as áreas: " + erro.message;
+  });
+  carregarCursos().catch(function () {
+    /* sem cursos a tela segue funcionando pelas areas */
   });
   carregarProcedencia().catch(function () {
     elProcedencia.textContent = "";

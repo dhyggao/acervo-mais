@@ -52,7 +52,7 @@
       for (const celula of mapear(linha)) {
         const td = document.createElement("td");
         if (celula && typeof celula === "object") {
-          td.textContent = celula.v;
+          td.textContent = celula.v === undefined ? "" : celula.v;
           if (celula.classe) td.className = celula.classe;
         } else {
           td.textContent = celula;
@@ -127,6 +127,54 @@
     ]);
   }
 
+  /* -------------------------------------------------- fila de retirada */
+
+  async function carregarFila() {
+    const dados = await pedir("/api/reservas/fila");
+    preencher("tabFila", "vazioFila", dados.itens, (r) => [
+      r.protocolo,
+      r.aluno,
+      r.matricula || "—",
+      r.cpf,
+      r.curso || "—",
+      r.titulo,
+      dataHora(r.criado_em),
+      { v: "", classe: "acaoFila", dados: r },
+    ]);
+    /* os botoes de atendimento entram depois, porque preencher() so escreve
+       texto: passar HTML ali abriria a porta para injecao vinda do banco */
+    const linhas = document.querySelectorAll("#tabFila tr");
+    dados.itens.forEach(function (reserva, i) {
+      const celula = linhas[i] && linhas[i].querySelector(".acaoFila");
+      if (!celula) return;
+      celula.appendChild(botaoAtendimento(reserva, "retirada", "Entregue"));
+      celula.appendChild(botaoAtendimento(reserva, "cancelada", "Cancelar"));
+    });
+  }
+
+  function botaoAtendimento(reserva, situacao, rotulo) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "btExport";
+    botao.style.marginRight = "6px";
+    botao.textContent = rotulo;
+    botao.onclick = async function () {
+      botao.disabled = true;
+      const resposta = await fetch("/api/reservas/" + reserva.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ situacao }),
+      });
+      if (resposta.ok) {
+        await carregarFila();
+        await carregarResumo();
+      } else {
+        botao.disabled = false;
+      }
+    };
+    return botao;
+  }
+
   /* ------------------------------------------------ alunos cadastrados */
 
   let atrasoBuscaUsuario = null;
@@ -173,6 +221,8 @@
       baixar("/api/relatorios/mais-buscados?formato=csv");
     document.getElementById("expInteresses").onclick = () =>
       baixar("/api/relatorios/interesses?formato=csv");
+    const expFila = document.getElementById("expFila");
+    if (expFila) expFila.onclick = () => baixar("/api/reservas/fila?formato=csv");
     const expUsuarios = document.getElementById("expUsuarios");
     if (expUsuarios) {
       expUsuarios.onclick = function () {
@@ -249,6 +299,7 @@
     try {
       await carregarResumo();
       await carregarRelatorios();
+      await carregarFila();
       await carregarUsuarios("");
       await carregarImportacoes();
     } catch (erro) {

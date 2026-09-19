@@ -19,6 +19,7 @@ Precisa de Node 20 ou superior e de um servidor MySQL 8 ou MariaDB 10.5+.
 npm install
 mysql -u root -p < sql/01_schema.sql
 mysql -u root -p < sql/02_seed.sql
+mysql -u root -p < sql/04_seed_cursos.sql
 cp .env.example .env      # preencha DB_USUARIO, DB_SENHA e SESSAO_SEGREDO
 npm start
 ```
@@ -75,6 +76,44 @@ Alunos criam a própria conta pela tela. Consultar o acervo **não exige login**
 a busca aberta é o que alimenta o relatório de demanda não atendida, que é o
 problema que a bibliotecária descreveu na entrevista.
 
+## Reserva com protocolo
+
+O aluno reserva pela ficha e recebe um protocolo no formato `R260919-001`, que
+apresenta no balcão. O número é único no banco, e essa restrição é o que impede
+dois pedidos simultâneos receberem o mesmo. A mesma obra não pode ser reservada
+duas vezes pela mesma pessoa enquanto a primeira estiver em aberto.
+
+A reserva **não promete disponibilidade**: os relatórios não trazem situação de
+empréstimo, então o sistema registra a intenção e entrega um número para o
+atendimento resolver. A tela diz isso ao aluno.
+
+No painel da biblioteca, a **fila de retirada** lista os pedidos em aberto na
+ordem em que chegaram, com nome, matrícula, curso e o CPF mascarado, e os botões
+de marcar como entregue ou cancelar. O CSV de uso interno traz o CPF completo,
+porque é o documento que o atendimento confere.
+
+## Filtro por curso
+
+O aluno de Análise e Desenvolvimento de Sistemas não sabe se o livro está em
+Informática, Matemática ou Estatística. O curso reúne essas áreas num recorte
+só, e curso e área são filtros concorrentes: escolher um solta o outro.
+
+O agrupamento vive nas tabelas `curso` e `curso_area`, **não em código**, porque
+é provisório. A bibliografia real de cada curso vem das coordenações e não
+existe nos relatórios do acervo. Quando ela chegar, a correção é feita no banco,
+sem tocar em programa, e a tela avisa que o agrupamento é uma proposta.
+
+## Migração de bancos que já existem
+
+Quem já tinha o banco antes das reservas roda, uma vez:
+
+```bash
+mysql -u root -p < sql/03_reservas_e_cursos.sql
+mysql -u root -p < sql/04_seed_cursos.sql
+```
+
+Instalações novas não precisam: o `01_schema.sql` já cria tudo.
+
 ## Perfis e permissões
 
 | Perfil | Pode |
@@ -89,7 +128,11 @@ segurança.
 
 ## Dados pessoais
 
-Guardamos o mínimo: nome, e-mail e matrícula. A equipe da biblioteca vê **quem
+Guardamos nome, e-mail, matrícula, CPF, curso e telefone. O CPF existe porque
+é o que identifica a pessoa na fila do balcão, e aparece **mascarado** nas telas
+de gestão, no formato `***.***.247-25`, completo apenas no CSV interno do setor.
+Ele é validado pelos dois dígitos verificadores: sem isso, um erro de digitação
+cria um segundo cadastro para a mesma pessoa e quebra a fila. A equipe da biblioteca vê **quem
 está cadastrado**, porque um pedido no balcão precisa ter dono, mas **não vê o
 que cada pessoa pesquisou nem quais títulos marcou**. Os relatórios de busca são
 sempre somados. Contas são desativadas, nunca apagadas, para não quebrar o

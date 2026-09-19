@@ -65,7 +65,19 @@ roteador.get(
       areaId = achadas[0].id;
     }
 
-    const resultado = await busca.buscar({ q, areaId, ordem, pagina, porPagina });
+    let cursoId = null;
+    if (req.query.curso) {
+      const achados = await consultar(
+        "SELECT id FROM curso WHERE nome = ? OR id = ? LIMIT 1",
+        [String(req.query.curso), Number(req.query.curso) || 0]
+      );
+      if (achados.length === 0) {
+        throw new ErroDeUso(404, `Curso nao encontrado: ${req.query.curso}`);
+      }
+      cursoId = achados[0].id;
+    }
+
+    const resultado = await busca.buscar({ q, areaId, cursoId, ordem, pagina, porPagina });
 
     await registrarBusca({
       termo: q,
@@ -76,7 +88,7 @@ roteador.get(
 
     res.json({
       ...resultado,
-      filtros: { q, area: req.query.area || null, ordem },
+      filtros: { q, area: req.query.area || null, curso: req.query.curso || null, ordem },
     });
   })
 );
