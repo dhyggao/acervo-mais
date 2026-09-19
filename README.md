@@ -26,6 +26,15 @@ npm start
 O catálogo abre em <http://localhost:3000>. Para encerrar, `Ctrl+C` na janela do
 terminal.
 
+**No Windows, sem terminal:** dê um duplo clique em `iniciar.bat`. Ele confere o
+Node, confere o `.env`, instala as dependências na primeira vez, sobe o servidor
+e abre o navegador. Deixe a janela preta aberta enquanto estiver usando o site:
+fechá-la desliga o catálogo.
+
+O servidor **não sobe sozinho quando o computador liga**. Depois de reiniciar a
+máquina, o banco volta sozinho, porque MariaDB é serviço do Windows, mas o Node
+precisa ser iniciado de novo. Se a tela der erro de conexão, quase sempre é isso.
+
 O sistema é **local**: `localhost` é um endereço que só existe dentro da máquina
 que está rodando o servidor. Nenhum colega alcança esse endereço do computador
 dele, e o GitHub Pages não serve este projeto, porque Pages só entrega arquivos
