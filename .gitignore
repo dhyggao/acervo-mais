@@ -15,7 +15,13 @@ publico/capas/*.jpeg
 publico/capas/*.png
 !publico/capas/.gitkeep
 
+# copias do banco: tem dados pessoais (usuarios, senhas criptografadas,
+# reservas), entao viajam por pendrive e nunca pelo GitHub
+backups/
+sql/99_backup_completo.sql
+
 # temporarios
+~$*
 uploads/
 *.log
 npm-debug.log*

@@ -41,6 +41,17 @@ que está rodando o servidor. Nenhum colega alcança esse endereço do computado
 dele, e o GitHub Pages não serve este projeto, porque Pages só entrega arquivos
 estáticos e aqui há Node e banco de dados.
 
+## Levar para outro computador
+
+Para rodar em outra máquina, por exemplo o notebook da apresentação, veja
+`LEVAR-PARA-O-NOTEBOOK.md`. O script `preparar-computador.ps1` instala Node e
+MariaDB, instala as dependências, restaura o banco a partir do backup mais
+recente em `backups/` e cria o administrador. A pasta `backups/` não vai para o
+GitHub, porque a cópia do banco tem dados pessoais: ela viaja por pendrive.
+
+O backup traz os 3.815 títulos já prontos, então não é preciso levar os 33 PDFs
+nem esperar a importação rodar na hora.
+
 ## Como importar as listas da biblioteca
 
 Coloque os relatórios em `dados/` e rode:

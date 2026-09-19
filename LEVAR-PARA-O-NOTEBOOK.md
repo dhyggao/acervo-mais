@@ -1,0 +1,188 @@
+# Levar o Acervo+ para outro computador
+
+Guia para rodar o sistema no notebook, para a apresentação. O tempo total é de
+15 a 25 minutos, quase todo de download.
+
+**Faça isso com antecedência, não no dia.** Instalar banco de dados na frente da
+banca é o tipo de risco que não compensa.
+
+---
+
+## O que já existe no notebook e o que falta
+
+Você disse que já tem o Visual Studio Code e o pacote Office. Nenhum dos dois é
+necessário para o sistema rodar; servem para abrir o código e os documentos.
+
+O que o Acervo+ precisa de fato:
+
+| Ferramenta | Para quê | Obrigatório |
+|---|---|---|
+| **Node.js 20 ou superior** | executa o servidor | sim |
+| **MariaDB** (ou MySQL 8) | guarda o acervo | sim |
+| **Google Chrome, Edge ou Firefox** | abre o site | sim, qualquer um serve |
+| Git | baixar e atualizar o projeto | opcional |
+
+O Windows 10 e 11 já vêm com o Edge, então o navegador está resolvido.
+
+---
+
+## Caminho rápido: o script faz quase tudo
+
+1. **Leve a pasta do projeto** para o notebook. Vale pendrive, OneDrive, ou
+   `git clone` depois que o repositório estiver publicado. A pasta inteira tem
+   cerca de 30 MB sem o `node_modules`.
+
+   **A pasta `backups` não vem pelo GitHub.** Ela guarda a cópia do banco, que tem
+   dados pessoais, e por isso fica fora do repositório. Se você usar `git clone`,
+   copie a pasta `backups` por pendrive para dentro da pasta do projeto no
+   notebook antes do passo 2. Pelo pendrive ou OneDrive, ela já vai junto.
+
+2. No notebook, abra a pasta, clique com o botão direito em
+   **`preparar-computador.ps1`** e escolha **Executar com o PowerShell**.
+
+   Se o Windows bloquear, abra o PowerShell **como administrador**, vá até a
+   pasta e rode:
+
+   ```powershell
+   Set-ExecutionPolicy -Scope Process Bypass -Force
+   .\preparar-computador.ps1
+   ```
+
+3. O script instala o Node, instala o MariaDB perguntando a senha do root,
+   instala as dependências, **restaura o banco completo a partir do backup** e
+   cria o usuário administrador.
+
+4. Ao terminar, use o atalho **`iniciar.bat`** e abra <http://localhost:3000>.
+
+O backup fica em `backups/`, e o script usa o mais recente com os dados atuais,
+hoje `backups/acervo_mais_dados_atuais_2026-09-19.sql`. Ele traz os 3.815 títulos
+e 12.240 exemplares já prontos. É por isso que você **não precisa levar os 33
+PDFs** nem esperar a importação rodar. Na mesma pasta fica a cópia anterior,
+`acervo_mais_backup_2026-09-19_10h28.sql`, guardada só por segurança.
+
+Para gerar uma cópia nova antes de viajar, neste computador:
+
+```powershell
+& "C:\Program Files\MariaDB 12.2\bin\mariadb-dump.exe" -u root -p --databases acervo_mais `
+  --single-transaction --routines --triggers --default-character-set=utf8mb4 `
+  --ignore-table-data=acervo_mais.sessions `
+  --result-file=backups\acervo_mais_dados_atuais_AAAA-MM-DD.sql
+```
+
+Troque `AAAA-MM-DD` pela data do dia. Os logins ativos (`sessions`) ficam de fora
+de propósito: não servem para restaurar e dariam acesso ao sistema.
+
+---
+
+## Caminho manual, se o script falhar
+
+### 1. Node.js
+
+Pelo PowerShell:
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS --source winget --exact
+```
+
+Ou baixe o instalador em <https://nodejs.org/pt-br/download> e escolha a versão
+LTS para Windows. Depois **feche e abra o PowerShell** e confira:
+
+```powershell
+node --version
+```
+
+### 2. MariaDB
+
+```powershell
+winget install --id MariaDB.Server --source winget --exact
+```
+
+Ou baixe em <https://mariadb.org/download/>. Durante a instalação ele pede a
+**senha do usuário root**: anote, porque ela vai no arquivo de configuração.
+
+Se preferir MySQL, funciona igual: <https://dev.mysql.com/downloads/installer/>.
+
+### 3. Dependências do projeto
+
+Na pasta do projeto:
+
+```powershell
+npm install
+```
+
+### 4. Arquivo de configuração
+
+Copie `.env.example` para `.env` e preencha `DB_SENHA` com a senha do root, além
+de `SESSAO_SEGREDO` com qualquer texto longo e aleatório.
+
+### 5. Restaurar o banco
+
+```powershell
+Get-Content backups\acervo_mais_dados_atuais_2026-09-19.sql -Raw -Encoding UTF8 |
+  & "C:\Program Files\MariaDB 12.2\bin\mysql.exe" -u root -p --default-character-set=utf8mb4
+```
+
+Ajuste o caminho conforme a versão instalada. Para conferir:
+
+```powershell
+& "C:\Program Files\MariaDB 12.2\bin\mysql.exe" -u root -p -e "USE acervo_mais; SELECT COUNT(*) FROM publicacao;"
+```
+
+Deve responder **3815**.
+
+### 6. Usuário administrador
+
+```powershell
+npm run criar-admin
+```
+
+### 7. Subir o sistema
+
+```powershell
+npm start
+```
+
+E abrir <http://localhost:3000>.
+
+---
+
+## Checklist do dia da apresentação
+
+- [ ] Notebook carregado e na tomada
+- [ ] `iniciar.bat` executado, com a **janela preta aberta**
+- [ ] <http://localhost:3000> abrindo e a busca respondendo
+- [ ] Login de gestão funcionando em `admin@ciesa.br`
+- [ ] Documento e slides abertos, em `documentos/`
+- [ ] Zoom do navegador em 100%, ou 110% se o projetor for pequeno
+
+**Não feche a janela preta do terminal durante a apresentação.** Fechar a janela
+desliga o servidor e o site para de responder no meio da demonstração.
+
+---
+
+## Roteiro sugerido da demonstração
+
+1. Abrir a página inicial e mostrar o acervo organizado por área.
+2. Buscar `chaui` e mostrar que encontra inclusive o registro com erro de
+   digitação que veio do relatório da biblioteca.
+3. Filtrar por curso, por exemplo Análise e Desenvolvimento de Sistemas, e
+   mostrar que ele reúne seis áreas.
+4. Abrir uma ficha, mostrar os tombos e fazer uma reserva, exibindo o protocolo.
+5. Trocar para o tema escuro, pelo menu de cores.
+6. Entrar na gestão e mostrar, nesta ordem: a fila de retirada com o protocolo
+   que acabou de ser criado, o relatório de demanda não atendida e a grade de
+   QR Codes para as estantes.
+7. Fechar explicando o que falta e por quê: disponibilidade real depende de um
+   relatório de circulação que a biblioteca ainda não forneceu.
+
+---
+
+## Plano B, se algo der errado no dia
+
+O protótipo anterior, no repositório `acervo-biblioteca-ciesa`, é um **arquivo
+HTML único** que abre com dois cliques em qualquer computador, sem instalar
+nada. Ele não tem banco nem painel com dados somados, mas mostra o catálogo
+completo funcionando.
+
+Leve esse arquivo num pendrive. Se o notebook der problema, a apresentação
+continua.
