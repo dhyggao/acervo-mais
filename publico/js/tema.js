@@ -56,9 +56,21 @@ const Acesso = (function () {
 
     document.body.style.setProperty("--escala", String(escala));
 
-    for (const botao of document.querySelectorAll(".btTema")) {
+    for (const botao of document.querySelectorAll(".opcaoTema")) {
       botao.setAttribute("aria-pressed", String(botao.dataset.tema === temaAtual));
     }
+
+    /* o gatilho mostra a cor e o nome do tema em uso: sem isso o menu fechado
+       nao diria qual esta ativo */
+    const gatilho = document.getElementById("gatilhoTema");
+    const nome = (TEMAS.find((t) => t.id === temaAtual) || TEMAS[0]).nome;
+    if (gatilho) {
+      gatilho.dataset.tema = temaAtual;
+      gatilho.setAttribute("aria-label", "Tema de cores, atual: " + nome);
+      gatilho.title = "Tema de cores: " + nome;
+    }
+    const rotuloAtual = document.getElementById("nomeTemaAtual");
+    if (rotuloAtual) rotuloAtual.textContent = nome;
     const rotulo = document.getElementById("escalaAtual");
     if (rotulo) rotulo.textContent = Math.round(escala * 100) + "%";
   }
@@ -109,28 +121,53 @@ const Acesso = (function () {
     atual.setAttribute("aria-hidden", "true");
     envelope.appendChild(atual);
 
+    /* Oito bolinhas sempre visiveis competem com o conteudo da pagina. O menu
+       mostra so o tema em uso e abre a lista sob demanda. */
     const caixaTemas = document.createElement("div");
-    caixaTemas.className = "temas";
-    caixaTemas.setAttribute("role", "group");
-    caixaTemas.setAttribute("aria-label", "Tema de cores");
+    caixaTemas.className = "menuTemas";
 
-    const rotuloTema = document.createElement("span");
-    rotuloTema.className = "rotAcesso";
-    rotuloTema.textContent = "Cores";
-    caixaTemas.appendChild(rotuloTema);
+    const gatilho = document.createElement("button");
+    gatilho.type = "button";
+    gatilho.className = "btAcesso gatilhoTema";
+    gatilho.id = "gatilhoTema";
+    gatilho.setAttribute("aria-expanded", "false");
+    gatilho.setAttribute("aria-haspopup", "true");
+    gatilho.setAttribute("aria-controls", "listaTemas");
+    gatilho.innerHTML =
+      '<span class="bolinha" aria-hidden="true"></span>' +
+      '<span class="nomeTemaAtual" id="nomeTemaAtual"></span>' +
+      '<span class="setaTema" aria-hidden="true"></span>';
+    caixaTemas.appendChild(gatilho);
+
+    const lista = document.createElement("div");
+    lista.className = "listaTemas";
+    lista.id = "listaTemas";
+    lista.hidden = true;
+    lista.setAttribute("role", "group");
+    lista.setAttribute("aria-label", "Tema de cores");
 
     for (const tema of TEMAS) {
       const botao = document.createElement("button");
       botao.type = "button";
-      botao.className = "btTema";
+      botao.className = "btTema opcaoTema";
       botao.dataset.tema = tema.id;
-      botao.title = tema.nome;
-      botao.setAttribute("aria-label", "Tema " + tema.nome);
       botao.setAttribute("aria-pressed", "false");
-      botao.innerHTML = '<span class="bolinha" aria-hidden="true"></span>';
-      botao.onclick = () => trocarTema(tema.id);
-      caixaTemas.appendChild(botao);
+      botao.innerHTML =
+        '<span class="bolinha" aria-hidden="true"></span><span class="rotuloTema"></span>';
+      botao.querySelector(".rotuloTema").textContent = tema.nome;
+      botao.onclick = function () {
+        trocarTema(tema.id);
+        fecharMenu(true);
+      };
+      lista.appendChild(botao);
     }
+    caixaTemas.appendChild(lista);
+
+    gatilho.onclick = function () {
+      if (lista.hidden) abrirMenu();
+      else fecharMenu(true);
+    };
+
     envelope.appendChild(caixaTemas);
 
     const anuncio = document.createElement("p");
@@ -141,6 +178,42 @@ const Acesso = (function () {
 
     document.body.insertBefore(barra, document.body.firstChild);
     document.body.insertBefore(anuncio, barra);
+  }
+
+  function abrirMenu() {
+    const lista = document.getElementById("listaTemas");
+    const gatilho = document.getElementById("gatilhoTema");
+    if (!lista || !gatilho) return;
+    lista.hidden = false;
+    gatilho.setAttribute("aria-expanded", "true");
+    document.addEventListener("click", fecharPorFora, true);
+    document.addEventListener("keydown", fecharPorEscape);
+    const marcado = lista.querySelector('[aria-pressed="true"]') || lista.firstElementChild;
+    if (marcado) marcado.focus();
+  }
+
+  function fecharMenu(devolverFoco) {
+    const lista = document.getElementById("listaTemas");
+    const gatilho = document.getElementById("gatilhoTema");
+    if (!lista || lista.hidden) return;
+    lista.hidden = true;
+    if (gatilho) {
+      gatilho.setAttribute("aria-expanded", "false");
+      /* devolver o foco ao gatilho e o que permite fechar e continuar
+         navegando pelo teclado sem se perder na pagina */
+      if (devolverFoco) gatilho.focus();
+    }
+    document.removeEventListener("click", fecharPorFora, true);
+    document.removeEventListener("keydown", fecharPorEscape);
+  }
+
+  function fecharPorFora(evento) {
+    const caixa = document.querySelector(".menuTemas");
+    if (caixa && !caixa.contains(evento.target)) fecharMenu(false);
+  }
+
+  function fecharPorEscape(evento) {
+    if (evento.key === "Escape") fecharMenu(true);
   }
 
   function botaoTexto(texto, descricao, acao) {
