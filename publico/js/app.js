@@ -403,6 +403,17 @@
 
   /* ---------------------------------------------------------- inicializa */
 
+  /* a inicial manda o recorte pela URL: ?area=DIREITO ou ?q=chaui */
+  try {
+    const parametros = new URLSearchParams(location.search);
+    const areaPedida = parametros.get("area");
+    if (areaPedida) areaAtiva = areaPedida;
+    const termoPedido = parametros.get("q");
+    if (termoPedido) elBusca.value = termoPedido;
+  } catch (e) {
+    /* URL sem query valida: segue com o catalogo inteiro */
+  }
+
   carregarAreas().catch(function (erro) {
     elChips.textContent = "Não foi possível carregar as áreas: " + erro.message;
   });

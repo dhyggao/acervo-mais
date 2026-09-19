@@ -556,6 +556,97 @@ main{padding-top:24px;padding-bottom:60px}
   border-left:3px solid var(--linha);padding:2px 0 2px 12px;max-width:80ch;
 }
 
+/* ---------- Porta de entrada: capa e diretorio de areas ---------- */
+.capaAcervo{
+  background:var(--faixa-fundo);color:var(--faixa-tinta);
+  border-radius:var(--raio);padding:32px 34px;margin:4px 0 26px;
+  box-shadow:var(--sombra-alta);
+}
+.capaEtiqueta{
+  margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--faixa-dica);
+}
+.capaAcervo h1{
+  margin:0 0 8px;font-size:clamp(26px,4.4vw,38px);line-height:1.1;
+  letter-spacing:-.025em;color:var(--faixa-tinta);
+}
+.capaTexto{margin:0;font-size:15.5px;color:var(--faixa-texto);max-width:62ch}
+.capaNumeros{
+  display:flex;gap:30px;flex-wrap:wrap;margin:24px 0 0;
+  padding-top:20px;border-top:1px solid rgba(255,255,255,.18);
+}
+.capaNumeros div{display:flex;flex-direction:column-reverse;gap:2px}
+.capaNumeros dd{
+  margin:0;font-size:29px;font-weight:800;line-height:1.05;
+  color:var(--faixa-tinta);font-variant-numeric:tabular-nums;
+}
+.capaNumeros dt{
+  margin:0;font-size:11px;font-weight:700;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--faixa-dica);
+}
+
+.buscaDireta{margin:0 0 30px}
+.buscaDireta h2{
+  margin:0 0 10px;font-size:14px;font-weight:700;color:var(--navy-claro);
+  letter-spacing:.02em;
+}
+.buscaDireta .busca input{box-shadow:var(--sombra)}
+
+.cabecalhoAreas{
+  display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  flex-wrap:wrap;margin:0 0 14px;
+}
+.cabecalhoAreas h2{margin:0;font-size:21px;color:var(--navy);letter-spacing:-.015em}
+.totalAreas{margin:0;font-size:13px;color:var(--tinta-fraca)}
+.filtroArea{max-width:none;margin:0 0 18px}
+
+.gradeAreas{
+  display:grid;gap:14px;
+  grid-template-columns:repeat(auto-fill,minmax(310px,1fr));
+}
+.cardArea{
+  background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);
+  box-shadow:var(--sombra);overflow:hidden;display:flex;flex-direction:column;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.cardArea:hover{border-color:var(--cor-area);box-shadow:var(--sombra-alta)}
+/* a faixa colorida no topo e o que diferencia uma area da outra de relance */
+.faixaArea{display:block;height:4px;background:var(--cor-area)}
+.cardCorpo{
+  display:flex;gap:14px;align-items:flex-start;justify-content:space-between;
+  padding:16px 18px;flex:1;
+}
+.cardTexto{min-width:0;display:flex;flex-direction:column;gap:4px}
+.cardArea h3{margin:0;font-size:14.5px;line-height:1.3;letter-spacing:.01em}
+.cardArea h3 a{
+  color:var(--navy);text-decoration:none;font-weight:700;overflow-wrap:anywhere;
+}
+.cardArea h3 a:hover{color:var(--cor-area);text-decoration:underline}
+/* o link do titulo cobre o card inteiro, para o alvo de toque ser o card */
+.cardArea h3 a::after{content:"";position:absolute;inset:0}
+.cardArea{position:relative}
+.cardContagem{margin:0;font-size:12.5px;color:var(--tinta-fraca);font-variant-numeric:tabular-nums}
+.cardAcessar{margin:4px 0 0;font-size:12.5px;font-weight:700;color:var(--cor-area)}
+
+.cardQr{display:flex;flex-direction:column;align-items:center;gap:5px;flex:0 0 auto}
+.qrImagem{
+  display:block;width:76px;height:76px;background:#FFFFFF;
+  border:1px solid var(--linha);border-radius:var(--raio-p);padding:4px;
+}
+.btBaixarQr{
+  position:relative;z-index:1;font-size:11px;font-weight:700;text-decoration:none;
+  color:var(--tinta-fraca);border:1px solid var(--linha);border-radius:999px;
+  padding:3px 10px;background:var(--papel);
+}
+.btBaixarQr:hover{border-color:var(--cor-area);color:var(--cor-area)}
+
+@media (max-width:560px){
+  .capaAcervo{padding:24px 20px}
+  .capaNumeros{gap:20px}
+  .capaNumeros dd{font-size:24px}
+  .gradeAreas{grid-template-columns:1fr}
+}
+
 /* ---------- Fichas ---------- */
 .resultados{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
 .ficha{

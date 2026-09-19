@@ -5,6 +5,7 @@
  */
 
 const express = require("express");
+const QRCode = require("qrcode");
 const { rota, ErroDeUso } = require("../middleware/erros");
 const { consultar, executar } = require("../db");
 const { normalizar } = require("../servicos/texto");
@@ -105,6 +106,50 @@ roteador.get(
   "/areas",
   rota(async (req, res) => {
     res.json(await busca.areas());
+  })
+);
+
+/**
+ * GET /api/areas/:id/qr.svg
+ *
+ * QR Code da area, para a bibliotecaria imprimir e colar na estante. O aluno
+ * aponta o celular na prateleira de Direito e cai no catalogo ja filtrado.
+ *
+ * O endereco gravado no QR vem de URL_PUBLICA no .env. Sem isso, usa o
+ * endereco da propria requisicao, que em desenvolvimento e localhost e NAO
+ * funciona em celular nenhum: e a diferenca entre um QR de demonstracao e um
+ * QR que serve na parede da biblioteca.
+ */
+roteador.get(
+  "/areas/:id/qr.svg",
+  rota(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) throw new ErroDeUso(400, "Área inválida.");
+
+    const achadas = await consultar("SELECT id, nome, cor FROM area WHERE id = ? LIMIT 1", [id]);
+    if (!achadas.length) throw new ErroDeUso(404, "Área não encontrada.");
+    const area = achadas[0];
+
+    const base =
+      process.env.URL_PUBLICA ||
+      `${req.protocol}://${req.get("host")}`;
+    const destino = `${base.replace(/\/+$/, "")}/acervo.html?area=${encodeURIComponent(area.nome)}`;
+
+    const svg = await QRCode.toString(destino, {
+      type: "svg",
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: area.cor || "#2E3BE0", light: "#FFFFFF" },
+    });
+
+    res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    if (req.query.baixar) {
+      const arquivo = area.nome.normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+      res.setHeader("Content-Disposition", `attachment; filename="qr-${arquivo}.svg"`);
+    }
+    res.send(svg);
   })
 );
 
