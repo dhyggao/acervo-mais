@@ -8,9 +8,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const pptxgen = require("pptxgenjs");
 
-const TELAS = path.join(__dirname, "..", "documentos", "telas");
-const LOGO = "C:/Users/RGB-PC/Documents/GitHub/acervo-mais/publico/img/ciesa.png";
-const SAIDA = "C:/Users/RGB-PC/Documents/GitHub/acervo-mais/documentos/Acervo-Mais-Apresentacao.pptx";
+/* as telas moram no proprio repositorio: o gerador roda em qualquer maquina,
+   inclusive no notebook da apresentacao, sem caminho absoluto de ninguem */
+const RAIZ = path.join(__dirname, "..");
+const TELAS = path.join(RAIZ, "documentos", "telas");
+const LOGO = path.join(RAIZ, "publico", "img", "ciesa.png");
+const SAIDA = path.join(RAIZ, "documentos", "Acervo-Mais-Apresentacao.pptx");
 
 /* Paleta do CIESA: o navy domina, o verde institucional e o acento pontual. */
 const NAVY = "172B5F";
@@ -49,6 +52,14 @@ pres.author = "Projeto Integrador ADS CIESA";
 pres.title = "Acervo+ — Biblioteca CIESA";
 
 /* --------------------------------------------------------------- helpers */
+
+/* o total de slides e contado aqui: um numero escrito a mao na mensagem final
+   envelhece na primeira vez que alguem acrescenta um slide */
+let totalSlides = 0;
+function novoSlide() {
+  totalSlides++;
+  return pres.addSlide();
+}
 
 function tituloSecao(slide, texto, sub) {
   slide.addText(texto, {
@@ -114,7 +125,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 1. capa */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   s.background = { color: NAVY_FUNDO };
 
   const dl = dimensoes(LOGO);
@@ -146,7 +157,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 2. o problema */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "O problema", "Levantado em entrevista com a bibliotecária Mara Bacury");
 
   s.addShape(pres.ShapeType.roundRect, {
@@ -183,7 +194,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 3. a solucao */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "A solução", "Catálogo público, com registro do que os alunos procuram");
   tela(s, "01-inicio.png", 0.7, 1.85, 6.5, 4.9);
 
@@ -205,7 +216,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 4. numeros */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "O acervo em números", "Dados reais, extraídos dos relatórios emitidos pela biblioteca");
 
   cartaoNumero(s, 0.7, 2.1, 2.85, "3.815", "títulos");
@@ -251,7 +262,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 5. busca */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "Busca que perdoa o erro", "Sem acento, sem maiúscula, e encontra até o que está escrito errado na fonte");
   tela(s, "03-busca.png", 0.7, 1.85, 7.6, 4.9);
 
@@ -271,7 +282,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 6. QR */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "QR Code em cada estante", "Sugestão da própria bibliotecária, na entrevista");
 
   tela(s, "13-gestao-etiquetas.png", 0.7, 1.85, 7.3, 4.9);
@@ -292,7 +303,7 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 
 /* ==================================================== 7. reserva */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "Reserva com protocolo", "O elo entre o pedido no celular e o atendimento no balcão");
   tela(s, "09-gestao-fila.png", 0.7, 1.9, 7.5, 3.6);
 
@@ -323,9 +334,59 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Esse é o ponto em que o sistema encosta no atendimento presencial, sem prometer o que não pode cumprir.");
 }
 
-/* ==================================================== 8. gestao */
+/* ==================================================== 8. entrada */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
+  tituloSecao(s, "Entrada no sistema", "Uma conta por aluno, criada na mesma tela");
+  tela(s, "16-login.png", 0.7, 1.85, 7.4, 4.6);
+
+  marcador(s, 8.5, 2.0);
+  s.addText("Como funciona", {
+    x: 8.85, y: 1.87, w: 4, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "RA ou e-mail no mesmo campo: o aluno decora a matrícula da carteirinha, o e-mail institucional nem sempre.",
+    "Entrar e criar conta em abas, sem trocar de página.",
+    "Senha com mostrar e ocultar, e limite de cinco tentativas por identificador.",
+    "Sem recuperação por e-mail: a tela manda ao balcão, que redefine a senha no painel.",
+  ], 8.85, 2.4, 3.9, 12.5);
+
+  s.addText("A senha nunca é gravada como texto: o banco guarda só o hash bcrypt.", {
+    x: 0.7, y: 5.75, w: 7.4, h: 0.5, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 13, color: MUDO, italic: true,
+  });
+  s.addNotes("A tela foi desenhada em duas colunas, com a marca à esquerda e o formulário à direita. As cores saem das variáveis de tema, então a mesma tela acompanha os oito temas do sistema.");
+}
+
+/* ==================================================== 9. sessao */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Sair é sair", "O computador da biblioteca é compartilhado");
+  tela(s, "17-login-criar-conta.png", 0.7, 1.85, 6.6, 4.6);
+
+  marcador(s, 7.9, 2.0);
+  s.addText("Proteção da sessão", {
+    x: 8.25, y: 1.87, w: 4.5, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "Sair leva à tela de entrada, e não ao catálogo ainda identificado.",
+    "Gestão e lista de interesse conferem a sessão: sem login, caem na entrada.",
+    "Voltar pelo histórico depois de sair também cai na entrada, porque o navegador remonta a página do cache e a checagem se repete.",
+    "Depois de entrar, a pessoa volta para a página que tentou abrir.",
+  ], 8.25, 2.4, 4.4, 12.5);
+
+  s.addText("O cadastro é o que dá dono ao pedido: um protocolo de reserva sem aluno não serve ao balcão.", {
+    x: 0.7, y: 5.75, w: 6.6, h: 0.7, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 13, color: MUDO, italic: true, lineSpacingMultiple: 1.15,
+  });
+  s.addNotes("Sem essa guarda, o proximo aluno do terminal herdaria a sessao do anterior, inclusive no painel da biblioteca.");
+}
+
+/* ==================================================== 10. gestao */
+{
+  const s = novoSlide();
   tituloSecao(s, "Painel da biblioteca", "Oito seções, com acesso bloqueado no servidor");
   tela(s, "07-gestao-painel.png", 0.7, 1.85, 7.4, 4.5);
 
@@ -346,9 +407,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Cada seção carrega os próprios dados quando é aberta.");
 }
 
-/* ==================================================== 9. relatorios */
+/* ==================================================== 11. relatorios */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "A resposta ao pedido da bibliotecária", "Demanda não atendida: o que os alunos procuram e o acervo não tem");
   tela(s, "12-gestao-relatorios.png", 0.7, 1.85, 7.6, 4.9);
 
@@ -366,9 +427,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Este relatório é a resposta direta ao problema descrito na entrevista: saber o que os alunos procuram.");
 }
 
-/* ==================================================== 10. acessibilidade */
+/* ==================================================== 12. acessibilidade */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "Acessibilidade", "Oito temas de cor, tamanho de texto e navegação por teclado");
   tela(s, "06-tema-escuro.png", 0.7, 1.85, 7.4, 4.6);
 
@@ -387,9 +448,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Acessibilidade foi uma das quatro funcionalidades essenciais apontadas na entrevista.");
 }
 
-/* ==================================================== 11. importacao */
+/* ==================================================== 13. importacao */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "De 33 PDFs a um banco pesquisável", "A importação presta contas do que leu");
   tela(s, "11-gestao-importacao.png", 0.7, 1.85, 7.3, 4.5);
 
@@ -408,9 +469,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("A leitura dos 33 arquivos bate exatamente com o total declarado em cada relatório: divergência zero.");
 }
 
-/* ==================================================== 12. decisoes */
+/* ==================================================== 14. decisoes */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "Três decisões que valem explicar", "Onde o dado real contrariou o projeto inicial");
 
   const blocos = [
@@ -457,9 +518,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Cada uma dessas decisões veio de conferir a documentação contra os arquivos reais.");
 }
 
-/* ==================================================== 13. arquitetura */
+/* ==================================================== 15. arquitetura */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "Arquitetura", "Três camadas, sem o navegador falar direto com o banco");
 
   const caixas = [
@@ -503,9 +564,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("O sistema roda localmente: localhost só existe na máquina que executa o servidor.");
 }
 
-/* ==================================================== 14. limitacoes */
+/* ==================================================== 16. limitacoes */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   tituloSecao(s, "Limitações e próximos passos", "O que falta não se resolve escrevendo mais código");
 
   s.addShape(pres.ShapeType.roundRect, {
@@ -539,9 +600,9 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Separar o que é gap de código do que é gap de dado foi o que permitiu priorizar.");
 }
 
-/* ==================================================== 15. fechamento */
+/* ==================================================== 17. fechamento */
 {
-  const s = pres.addSlide();
+  const s = novoSlide();
   s.background = { color: NAVY_FUNDO };
 
   s.addText("O acervo existe. Faltava enxergá-lo.", {
@@ -568,5 +629,5 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
 pres.writeFile({ fileName: SAIDA }).then(() => {
   const tamanho = fs.statSync(SAIDA).size;
   console.log("apresentacao gerada: " + SAIDA);
-  console.log("slides: 15 | tamanho: " + (tamanho / 1024).toFixed(0) + " KB");
+  console.log("slides: " + totalSlides + " | tamanho: " + (tamanho / 1024).toFixed(0) + " KB");
 });
