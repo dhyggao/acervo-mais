@@ -26,6 +26,7 @@
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "docx": "^9.7.1",
     "pptxgenjs": "^4.0.1"
   }
 }
