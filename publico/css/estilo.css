@@ -935,3 +935,119 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 }
 
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+
+/* ---------------------------------------------------------------------------
+   Tela de entrada.
+
+   Duas colunas: a marca sobre a faixa institucional e o cartao do formulario.
+   As cores saem das variaveis do tema, e nao de valores fixos, para a tela
+   acompanhar os oito temas e o alto contraste como o resto do sistema.
+   --------------------------------------------------------------------------- */
+.corpoLogin{background:var(--papel-fundo)}
+.loginTela{display:grid;grid-template-columns:1.05fr 1fr;align-items:stretch;min-height:calc(100vh - 54px)}
+
+.loginMarca{
+  background:var(--faixa-fundo);color:var(--faixa-tinta);
+  padding:48px 44px;display:flex;flex-direction:column;justify-content:space-between;gap:30px;
+}
+.loginMarcaMiolo{display:flex;flex-direction:column;gap:14px;margin:auto 0;max-width:34ch}
+/* o logo mantem as cores oficiais numa placa branca, em vez de virar silhueta */
+/* align-self impede que a coluna flex estique a placa na largura e deforme a
+   marca; object-fit garante a proporcao mesmo se a caixa mudar */
+.loginLogo{
+  height:72px;width:auto;align-self:flex-start;object-fit:contain;
+  background:#FFFFFF;border-radius:12px;padding:10px 14px;
+}
+.loginTitulo{margin:14px 0 0;font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.loginTitulo span{color:var(--verde)}
+.loginSub{margin:0;font-size:15px;color:var(--faixa-texto)}
+.loginLista{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.loginLista li{position:relative;padding-left:28px;font-size:15px;line-height:1.5;color:var(--faixa-texto)}
+.loginLista li::before{content:"\2713";position:absolute;left:0;top:0;color:var(--verde);font-weight:800}
+.loginCreditos{margin:0;font-size:12px;line-height:1.6;color:var(--faixa-dica)}
+
+.loginArea{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.loginCartao{
+  width:100%;max-width:440px;background:var(--papel);border:1px solid var(--linha);
+  border-radius:var(--raio);box-shadow:var(--sombra-alta);padding:24px 26px 20px;
+}
+.abasLogin{display:flex;gap:6px;border-bottom:2px solid var(--linha);margin:0 0 18px}
+.abaLogin{
+  font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:10px 14px;
+  border:0;background:none;color:var(--tinta-fraca);border-bottom:3px solid transparent;margin-bottom:-2px;
+}
+.abaLogin:hover{color:var(--azul-escuro)}
+.abaLogin[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--azul)}
+.abaLogin:focus-visible{outline:3px solid var(--foco);outline-offset:-3px;border-radius:6px 6px 0 0}
+
+.loginCabeca{margin:0 0 4px;font-size:22px;color:var(--navy)}
+.loginExplica{margin:0 0 18px;font-size:14px;line-height:1.6;color:var(--tinta-fraca)}
+.formLogin{display:grid;gap:15px}
+.campoLogin{display:grid;gap:6px}
+.campoLogin label{font-size:13px;font-weight:700;color:var(--navy-claro)}
+.campoLoginCab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.campoLogin input{
+  width:100%;font:inherit;font-size:15px;padding:12px 14px;color:var(--tinta);
+  background:var(--papel-suave);border:1px solid var(--linha);border-radius:var(--raio-p);
+}
+.campoLogin input:focus{outline:3px solid var(--foco);outline-offset:1px}
+.campoLogin input[aria-invalid="true"]{border-color:var(--erro);background:var(--erro-fundo)}
+.campoSenha{position:relative}
+.campoSenha input{padding-right:48px}
+.btOlho{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border:0;background:none;cursor:pointer;font-size:16px;line-height:1;padding:9px;
+  border-radius:50%;color:var(--tinta-fraca);
+}
+.btOlho:hover{color:var(--azul-escuro)}
+.btOlho:focus-visible{outline:3px solid var(--foco);outline-offset:1px}
+.linkTexto{
+  font:inherit;font-size:13px;font-weight:600;color:var(--azul-escuro);
+  background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;
+}
+.linkTexto:hover{color:var(--azul)}
+.linkTexto:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.btLogin{
+  font:inherit;font-size:15px;font-weight:800;cursor:pointer;width:100%;
+  padding:13px 20px;border:0;border-radius:var(--raio-p);
+  background:var(--azul);color:var(--sobre-acento);
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+}
+.btLogin:hover{background:var(--azul-escuro)}
+.btLogin[disabled]{opacity:.75;cursor:default}
+.btLogin:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+/* o anel girando aparece so enquanto o servidor responde */
+.girando{
+  width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;display:inline-block;animation:girarLogin .7s linear infinite;
+}
+@keyframes girarLogin{to{transform:rotate(360deg)}}
+.loginNota{margin:12px 0 0;font-size:13px;line-height:1.6;color:var(--tinta-fraca);text-align:center}
+.loginNota a{color:var(--azul-escuro)}
+.loginCartao .formulario{grid-template-columns:1fr;gap:12px}
+.loginCartao .recado{margin-top:4px}
+
+.ajudaLogin{
+  border:1px solid var(--linha);border-radius:var(--raio);background:var(--papel);
+  color:var(--tinta);max-width:460px;padding:24px 26px;box-shadow:var(--sombra-alta);
+}
+.ajudaLogin::backdrop{background:rgba(16,24,40,.55)}
+.ajudaLogin h2{margin:0 0 10px;font-size:19px;color:var(--navy)}
+.ajudaLogin p{margin:0 0 12px;font-size:14px;line-height:1.65;color:var(--tinta-fraca)}
+.ajudaLogin p:last-of-type{margin-bottom:18px}
+
+@media (max-width:880px){
+  .loginTela{grid-template-columns:1fr;min-height:0}
+  .loginMarca{padding:26px 22px;gap:18px}
+  .loginMarcaMiolo{margin:0;max-width:none}
+  .loginLogo{height:56px}
+  .loginTitulo{margin:10px 0 0;font-size:27px}
+  .loginLista{gap:8px;margin-top:10px}
+  .loginLista li{font-size:14px}
+  .loginCreditos{display:none}
+  .loginArea{padding:26px 16px 40px}
+}
+@media (pointer:coarse){
+  .abaLogin{padding:14px 16px}
+  .btOlho{padding:12px}
+}

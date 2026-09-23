@@ -119,14 +119,16 @@ roteador.post(
 roteador.post(
   "/auth/login",
   rota(async (req, res) => {
-    const email = texto(req.body.email, 190).toLowerCase();
+    /* o mesmo campo aceita RA e e-mail: o aluno decora a matricula, que esta
+       na carteirinha, e nem sempre lembra o e-mail institucional */
+    const identificador = texto(req.body.identificador || req.body.email, 190).toLowerCase();
     const senha = String(req.body.senha || "");
 
-    if (!email || !senha) {
-      throw new ErroDeUso(422, "Informe o e-mail e a senha.");
+    if (!identificador || !senha) {
+      throw new ErroDeUso(422, "Informe o RA ou e-mail e a senha.");
     }
 
-    if (limitador.bloqueado(email)) {
+    if (limitador.bloqueado(identificador)) {
       throw new ErroDeUso(
         429,
         `Muitas tentativas seguidas. Aguarde 15 minutos e tente de novo.`
@@ -134,8 +136,9 @@ roteador.post(
     }
 
     const encontrados = await consultar(
-      "SELECT id, nome, email, senha_hash, matricula, curso, perfil, ativo FROM usuario WHERE email = ? LIMIT 1",
-      [email]
+      "SELECT id, nome, email, senha_hash, matricula, curso, perfil, ativo " +
+        "FROM usuario WHERE email = ? OR LOWER(matricula) = ? LIMIT 1",
+      [identificador, identificador]
     );
 
     /* compara sempre, mesmo sem usuario: responder na hora quando o e-mail nao
@@ -147,11 +150,11 @@ roteador.post(
     const confere = await bcrypt.compare(senha, hashParaComparar);
 
     if (!usuario || !confere || !usuario.ativo) {
-      limitador.registrarFalha(email);
+      limitador.registrarFalha(identificador);
       throw new ErroDeUso(401, FALHA_LOGIN);
     }
 
-    limitador.limparSucesso(email);
+    limitador.limparSucesso(identificador);
     req.session.usuarioId = usuario.id;
     req.session.perfil = usuario.perfil;
     req.session.nome = usuario.nome;

@@ -12,6 +12,110 @@
   const formCadastro = document.getElementById("formCadastro");
   const recadoEntrar = document.getElementById("recadoEntrar");
   const recadoCadastro = document.getElementById("recadoCadastro");
+  const botaoEntrar = document.getElementById("btEntrar");
+
+  /* ------------------------------------------------------ abas do cartao */
+  const ABAS = [
+    { aba: "abaEntrar", painel: "painelEntrar" },
+    { aba: "abaCriar", painel: "painelCriar" },
+  ];
+
+  function trocarAba(indice, focar) {
+    ABAS.forEach(function (par, i) {
+      const aba = document.getElementById(par.aba);
+      const painel = document.getElementById(par.painel);
+      const ativa = i === indice;
+      aba.setAttribute("aria-selected", String(ativa));
+      aba.tabIndex = ativa ? 0 : -1;
+      painel.hidden = !ativa;
+      if (ativa && focar) aba.focus();
+    });
+  }
+
+  ABAS.forEach(function (par, i) {
+    const aba = document.getElementById(par.aba);
+    aba.addEventListener("click", function () { trocarAba(i, false); });
+    aba.addEventListener("keydown", function (evento) {
+      if (evento.key === "ArrowRight" || evento.key === "ArrowLeft") {
+        evento.preventDefault();
+        trocarAba((i + 1) % ABAS.length, true);
+      }
+    });
+  });
+
+  /* quem chega por ?criar abre direto no cadastro: e o link que o catalogo usa */
+  const parametros = new URLSearchParams(location.search);
+  if (parametros.has("criar")) trocarAba(1, false);
+
+  /* ------------------------------------------------- mostrar a senha */
+  const campoSenha = document.getElementById("entrarSenha");
+  const botaoOlho = document.getElementById("btOlho");
+  if (botaoOlho) {
+    botaoOlho.addEventListener("click", function () {
+      const mostrando = campoSenha.type === "text";
+      campoSenha.type = mostrando ? "password" : "text";
+      botaoOlho.setAttribute("aria-pressed", String(!mostrando));
+      const rotulo = mostrando ? "Mostrar a senha" : "Ocultar a senha";
+      botaoOlho.setAttribute("aria-label", rotulo);
+      botaoOlho.title = rotulo;
+      campoSenha.focus();
+    });
+  }
+
+  /* ------------------------------------------------- ajuda de acesso
+     Nao ha redefinicao automatica de senha neste sistema, entao a tela diz o
+     caminho que existe de verdade: o balcao da biblioteca. */
+  const dialogo = document.getElementById("ajudaAcesso");
+  const ajudaTitulo = document.getElementById("ajudaTitulo");
+  const ajudaTexto = document.getElementById("ajudaTexto");
+
+  const AJUDAS = {
+    senha: {
+      titulo: "Esqueceu a senha?",
+      texto:
+        "<p>O Acervo+ não envia e-mail de recuperação. Para voltar a entrar, procure o " +
+        "balcão da biblioteca com um documento com foto: um bibliotecário redefine a " +
+        "sua senha na hora, pelo painel de gestão.</p>" +
+        "<p>Se você ainda não tem conta neste sistema, use a aba <b>Criar conta</b>.</p>",
+    },
+    suporte: {
+      titulo: "Problemas para acessar",
+      texto:
+        "<p>O suporte deste sistema é a própria biblioteca do CIESA. Procure o balcão, " +
+        "ou fale com a coordenação do seu curso, informando o seu RA e o que aconteceu " +
+        "na tela.</p>" +
+        "<p>Para apenas pesquisar o acervo, você não precisa de conta: " +
+        '<a href="index.html">consultar o acervo sem entrar</a>.</p>',
+    },
+  };
+
+  function abrirAjuda(tipo) {
+    const ajuda = AJUDAS[tipo];
+    ajudaTitulo.textContent = ajuda.titulo;
+    ajudaTexto.innerHTML = ajuda.texto;
+    if (typeof dialogo.showModal === "function") dialogo.showModal();
+    else dialogo.setAttribute("open", "");
+  }
+
+  const botaoEsqueci = document.getElementById("btEsqueci");
+  const botaoSuporte = document.getElementById("btSuporte");
+  const botaoFechar = document.getElementById("btFecharAjuda");
+  if (botaoEsqueci) botaoEsqueci.addEventListener("click", function () { abrirAjuda("senha"); });
+  if (botaoSuporte) botaoSuporte.addEventListener("click", function () { abrirAjuda("suporte"); });
+  if (botaoFechar) {
+    botaoFechar.addEventListener("click", function () {
+      if (typeof dialogo.close === "function") dialogo.close();
+      else dialogo.removeAttribute("open");
+    });
+  }
+
+  /* ------------------------------------------- para onde ir depois de entrar
+     A guarda de sessao manda o endereco da pagina que exigiu login. So volta
+     para caminho interno: um endereco de fora viraria desvio aberto. */
+  function destinoPedido() {
+    const pedido = parametros.get("destino") || "";
+    return /^[A-Za-z0-9._~-]+\.html(\?[^#]*)?(#.*)?$/.test(pedido) ? pedido : "";
+  }
 
   function mostrar(elemento, texto, ruim) {
     elemento.textContent = texto;
@@ -67,25 +171,28 @@
 
   formEntrar.addEventListener("submit", async function (evento) {
     evento.preventDefault();
-    const botao = formEntrar.querySelector("button");
-    botao.disabled = true;
-    mostrar(recadoEntrar, "Entrando…");
+    const rotuloOriginal = botaoEntrar.textContent;
+    botaoEntrar.disabled = true;
+    botaoEntrar.innerHTML = '<span class="girando" aria-hidden="true"></span>Entrando…';
+    mostrar(recadoEntrar, "");
 
     const resultado = await enviar("/api/auth/login", {
-      email: document.getElementById("entrarEmail").value,
+      identificador: document.getElementById("entrarIdentificador").value,
       senha: document.getElementById("entrarSenha").value,
     });
 
-    botao.disabled = false;
-
     if (!resultado.ok) {
+      botaoEntrar.disabled = false;
+      botaoEntrar.textContent = rotuloOriginal;
       mostrar(recadoEntrar, resultado.dados.erro || "Não foi possível entrar.", true);
+      document.getElementById("entrarSenha").focus();
       return;
     }
 
-    mostrar(recadoEntrar, "Pronto. Levando você para o catálogo…");
+    mostrar(recadoEntrar, "Pronto. Levando você para o sistema…");
     const perfil = resultado.dados.usuario.perfil;
-    window.location.href = perfil === "aluno" ? "index.html" : "admin.html";
+    const destino = destinoPedido();
+    window.location.href = destino || (perfil === "aluno" ? "index.html" : "admin.html");
   });
 
   formCadastro.addEventListener("submit", async function (evento) {
@@ -127,6 +234,6 @@
     }
 
     mostrar(recadoCadastro, "Conta criada. Levando você para o catálogo…");
-    window.location.href = "index.html";
+    window.location.href = destinoPedido() || "index.html";
   });
 })();

@@ -78,11 +78,43 @@ const Sessao = (function () {
     nav.appendChild(botao);
   }
 
-  return { carregar, atual, daBiblioteca, desenharNav, sair };
+  /**
+   * Paginas marcadas com data-exige no <body> nao existem para quem nao esta
+   * logado: quem sai, ou volta pelo historico depois de sair, cai na tela de
+   * entrada, e nao numa pagina vazia que parece defeito.
+   */
+  async function exigirAcesso() {
+    const exigencia = document.body.getAttribute("data-exige");
+    if (!exigencia) return true;
+    /* nunca reaproveita a resposta anterior: depois de sair, a sessao mudou */
+    carregado = null;
+    await carregar();
+    const liberado = exigencia === "biblioteca" ? daBiblioteca() : Boolean(usuario);
+    if (!liberado) {
+      const pagina = window.location.pathname.split("/").pop() || "";
+      const destino = pagina + window.location.search + window.location.hash;
+      window.location.replace("login.html?destino=" + encodeURIComponent(destino));
+      return false;
+    }
+    return true;
+  }
+
+  return { carregar, atual, daBiblioteca, desenharNav, sair, exigirAcesso };
 })();
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => Sessao.desenharNav());
-} else {
-  Sessao.desenharNav();
+async function iniciarSessao() {
+  const liberado = await Sessao.exigirAcesso();
+  if (liberado) Sessao.desenharNav();
 }
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", iniciarSessao);
+} else {
+  iniciarSessao();
+}
+
+/* voltar pelo historico traz a pagina do cache do navegador, com o conteudo de
+   quem ja saiu: por isso a checagem se repete quando a pagina e restaurada */
+window.addEventListener("pageshow", function (evento) {
+  if (evento.persisted) Sessao.exigirAcesso();
+});
