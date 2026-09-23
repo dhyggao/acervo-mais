@@ -146,12 +146,72 @@ E abrir <http://localhost:3000>.
 
 ---
 
+## Acesso pelo celular
+
+Vale a pena: mostrar o catálogo no celular da banca, aberto por QR code, é o que
+prova que o sistema serve ao aluno no corredor da biblioteca, e não só na tela do
+notebook. O servidor já atende a rede inteira, não apenas o próprio computador.
+
+### Passo a passo
+
+1. **Notebook e celular no mesmo Wi-Fi.**
+
+2. **Descubra o endereço do notebook.** No PowerShell, na pasta do projeto:
+
+   ```powershell
+   ipconfig
+   ```
+
+   Procure a placa **Wi-Fi** e anote o **Endereço IPv4**, algo como
+   `192.168.0.10`. Esse número muda a cada rede: o da sua casa não vale no CIESA.
+
+3. **No celular, abra** `http://SEU-IP:3000`, por exemplo
+   <http://192.168.0.10:3000>. Digite o endereço inteiro, com `http://` e com a
+   porta `:3000`.
+
+4. **Se não abrir**, o firewall do Windows está barrando. Abra o PowerShell
+   **como administrador** e rode, uma única vez:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Acervo+ (porta 3000)" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Any
+   ```
+
+### QR code das estantes
+
+A grade de QR codes da gestão grava o endereço pelo qual **a página foi aberta**.
+Se você gerar os códigos com o sistema aberto em `localhost`, eles só funcionam no
+próprio notebook: o celular que ler vai tentar o `localhost` dele e não achar
+nada. Para os QR codes abrirem no celular, abra a gestão pelo IP da rede, por
+exemplo `http://192.168.0.10:3000/admin.html`, e só então gere ou imprima.
+
+### Se a rede do CIESA isolar os aparelhos
+
+Rede de visitante costuma impedir que um aparelho enxergue o outro, e aí o IP do
+notebook simplesmente não responde no celular. O plano B não depende da
+instituição:
+
+1. Ative o **ponto de acesso** (roteador Wi-Fi) no seu celular.
+2. Conecte o **notebook** nesse ponto de acesso.
+3. Rode `ipconfig` no notebook de novo: o IP mudou.
+4. Abra esse novo endereço no celular.
+
+A rede passa a ser sua, e ninguém isola nada. Vale testar isso em casa antes, para
+não descobrir na hora.
+
+Uma observação: o acesso é por `http`, sem cadeado, porque é rede local. Alguns
+navegadores de celular mostram "não seguro" na barra de endereço. É esperado, e
+não impede o uso na demonstração.
+
+---
+
 ## Checklist do dia da apresentação
 
 - [ ] Notebook carregado e na tomada
 - [ ] `iniciar.bat` executado, com a **janela preta aberta**
 - [ ] <http://localhost:3000> abrindo e a busca respondendo
 - [ ] Login de gestão funcionando em `admin@ciesa.br`
+- [ ] IP do notebook anotado, com `ipconfig`
+- [ ] Celular no mesmo Wi-Fi, abrindo `http://SEU-IP:3000`
 - [ ] Documento e slides abertos, em `documentos/`
 - [ ] Zoom do navegador em 100%, ou 110% se o projetor for pequeno
 
