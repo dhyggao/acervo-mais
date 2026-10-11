@@ -333,32 +333,68 @@
     desenharChips();
   }
 
-  /* Simbolo de cada curso, em tracos de SVG no padrao 24x24. A escolha e por
-     palavra do nome, porque os cursos vivem em tabela e podem mudar: curso
-     novo sem palavra conhecida recebe o livro. */
-  const ICONES_CURSO = [
-    ["administracao", "M4 8h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M3 13h18"],
-    ["sistemas", "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M8 20h8 M12 16v4 M10 8l-2 2 2 2 M14 8l2 2-2 2"],
-    ["contabeis", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8.5 7h7 M8.5 12h.01 M12 12h.01 M15.5 12h.01 M8.5 16h.01 M12 16h.01 M15.5 16h.01"],
-    ["direito", "M12 3v18 M7 21h10 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z"],
-    ["estetica", "M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z M19 15v5 M16.5 17.5h5"],
-    ["fisioterapia", "M2 12h5l3-8 4 16 3-8h5"],
-    ["gastronomia", "M7 3v18 M4 3v5a3 3 0 0 0 6 0V3 M17 3v18 M17 3c-2 1.5-3 4-3 8h3"],
-    ["jornalismo", "M5 5h11a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z M17 9h3v9a2 2 0 0 1-2 2h-2 M7.5 9h6 M7.5 13h6 M7.5 16.5h3.5"],
-    ["moda", "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M8.5 8.5L20 20 M8.5 15.5L20 4"],
-    ["pedagogia", "M2 9l10-5 10 5-10 5z M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5 M22 9v6"],
-    ["educacao", "M2 9l10-5 10 5-10 5z M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5 M22 9v6"],
-    ["psicologia", "M12 4v16 M9 20h6 M6 5v4a6 6 0 0 0 12 0V5"],
-    ["servico social", "M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M3 20a6 6 0 0 1 12 0 M17 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M17 15a4.5 4.5 0 0 1 4.5 5"],
-    ["turismo", "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"],
-  ];
-  const ICONE_TODOS = "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";
-  const ICONE_LIVRO = "M8 4h11v16H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z M5 17a3 3 0 0 1 3-3h11";
+  /* Simbolos dos cursos e das areas, em tracos de SVG no padrao 24x24. A
+     escolha e por palavra do nome, porque cursos e areas vivem em tabela e
+     podem mudar: nome novo sem palavra conhecida recebe o livro.
 
-  function iconeDoCurso(nome) {
+     A ordem importa, vale a primeira palavra achada: "comercio" vem antes de
+     "comunicacao" por causa de "Comércio, Comunicação e Transporte", e
+     "estetica" antes de "etica", que esta dentro dela. */
+  const I = {
+    maleta: "M4 8h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M3 13h18",
+    monitor: "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M8 20h8 M12 16v4 M10 8l-2 2 2 2 M14 8l2 2-2 2",
+    calculadora: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8.5 7h7 M8.5 12h.01 M12 12h.01 M15.5 12h.01 M8.5 16h.01 M12 16h.01 M15.5 16h.01",
+    balanca: "M12 3v18 M7 21h10 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z",
+    brilhos: "M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z M19 15v5 M16.5 17.5h5",
+    batimento: "M2 12h5l3-8 4 16 3-8h5",
+    talheres: "M7 3v18 M4 3v5a3 3 0 0 0 6 0V3 M17 3v18 M17 3c-2 1.5-3 4-3 8h3",
+    jornal: "M5 5h11a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z M17 9h3v9a2 2 0 0 1-2 2h-2 M7.5 9h6 M7.5 13h6 M7.5 16.5h3.5",
+    tesoura: "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M8.5 8.5L20 20 M8.5 15.5L20 4",
+    capelo: "M2 9l10-5 10 5-10 5z M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5 M22 9v6",
+    psi: "M12 4v16 M9 20h6 M6 5v4a6 6 0 0 0 12 0V5",
+    pessoas: "M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M3 20a6 6 0 0 1 12 0 M17 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M17 15a4.5 4.5 0 0 1 4.5 5",
+    marcador: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+    colunas: "M3 21h18 M5.5 21V10 M10 21V10 M14 21V10 M18.5 21V10 M2.5 10h19L12 4z",
+    dna: "M8 3c0 5 8 5 8 9s-8 4-8 9 M16 3c0 5-8 5-8 9s8 4 8 9 M9.5 6.5h5 M9.5 17.5h5",
+    globo: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18",
+    balao: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
+    caminhao: "M2 6h11v10H2z M13 9h4l4 4v3h-8z M6.5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+    folha: "M5 19c0-9 5-14 15-14 0 10-5 15-15 14z M5 19c3-5 6-8 10-10",
+    crescimento: "M3 17l6-6 4 4 8-8 M15 7h6v6",
+    engrenagem: "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M12 2v4 M12 18v4 M2 12h4 M18 12h4 M4.9 4.9l2.9 2.9 M16.2 16.2l2.9 2.9 M4.9 19.1l2.9-2.9 M16.2 7.8l2.9-2.9",
+    barras: "M3 20h18 M6 20v-7 M11 20V5 M16 20v-11 M20.5 20v-4",
+    calendario: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4",
+    lampada: "M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z",
+    atomo: "M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M3.5 7.1A9.8 4 30 0 1 20.5 16.9A9.8 4 30 0 1 3.5 7.1z M3.5 16.9A9.8 4 -30 0 1 20.5 7.1A9.8 4 -30 0 1 3.5 16.9z",
+    livroAberto: "M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z M12 6v14",
+    operacoes: "M4 7h6 M7 4v6 M14 7h6 M4.5 14.5l5 5 M9.5 14.5l-5 5 M14 15h6 M14 19h6",
+    cruz: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
+    estante: "M4 4h3v16H4z M9.5 4h3v16h-3z M15 6.3l2.9-.8 3.6 13.4-2.9.8z",
+    frasco: "M9 3h6 M10 3v6l-5.5 9.5A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2.5L14 9V3 M7.5 15h9",
+    chama: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
+    bussola: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z",
+    grade: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+    livro: "M8 4h11v16H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z M5 17a3 3 0 0 1 3-3h11",
+  };
+  const ICONES = [
+    ["administracao", I.maleta], ["sistemas", I.monitor], ["informatica", I.monitor],
+    ["contab", I.calculadora], ["direito", I.balanca], ["estetica", I.brilhos],
+    ["fisioterapia", I.batimento], ["gastronomia", I.talheres], ["jornalismo", I.jornal],
+    ["moda", I.tesoura], ["pedagogia", I.capelo], ["educacao", I.capelo],
+    ["psicologia", I.psi], ["servico social", I.pessoas], ["turismo", I.marcador],
+    ["arquitetura", I.colunas], ["biologia", I.dna], ["sociologia", I.globo],
+    ["comercio", I.caminhao], ["comunicacao", I.balao], ["ecologia", I.folha],
+    ["economia", I.crescimento], ["engenharia", I.engrenagem], ["estatistica", I.barras],
+    ["eventos", I.calendario], ["filosofia", I.lampada], ["fisica", I.atomo],
+    ["literatura", I.livroAberto], ["matematica", I.operacoes], ["medicina", I.cruz],
+    ["referencia", I.estante], ["quimica", I.frasco], ["religiao", I.chama],
+    ["etica", I.bussola],
+  ];
+
+  function iconeDe(nome) {
     const chave = String(nome).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    const achado = ICONES_CURSO.find((par) => chave.includes(par[0]));
-    const tracos = nome ? (achado ? achado[1] : ICONE_LIVRO) : ICONE_TODOS;
+    const achado = ICONES.find((par) => chave.includes(par[0]));
+    const tracos = nome ? (achado ? achado[1] : I.livro) : I.grade;
 
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
@@ -369,6 +405,15 @@
     caminho.setAttribute("d", tracos);
     svg.appendChild(caminho);
     return svg;
+  }
+
+  /* A contagem so aparece no chip escolhido, pelo CSS: dezenas de numeros de
+     uma vez disputam atencao com os nomes, e so o do recorte ativo interessa. */
+  function contagem(total) {
+    const conta = document.createElement("span");
+    conta.className = "chipConta";
+    conta.textContent = numero(total);
+    return conta;
   }
 
   /* Curso e area sao recortes concorrentes do mesmo acervo: escolher um solta
@@ -386,9 +431,9 @@
 
     const todos = document.createElement("button");
     todos.type = "button";
-    todos.className = "chip chipCurso";
+    todos.className = "chip chipRecorte";
     todos.dataset.curso = "";
-    todos.append(iconeDoCurso(""), "Todos");
+    todos.append(iconeDe(""), "Todos");
     todos.setAttribute("aria-pressed", cursoAtivo ? "false" : "true");
     todos.onclick = function () {
       cursoAtivo = "";
@@ -401,14 +446,9 @@
     for (const curso of dados.itens) {
       const botao = document.createElement("button");
       botao.type = "button";
-      botao.className = "chip chipCurso";
+      botao.className = "chip chipRecorte";
       botao.dataset.curso = curso.nome;
-      /* a contagem so aparece no curso escolhido: treze numeros de uma vez
-         disputam atencao com os nomes, e so o do recorte ativo interessa */
-      const conta = document.createElement("span");
-      conta.className = "chipConta";
-      conta.textContent = numero(curso.publicacoes);
-      botao.append(iconeDoCurso(curso.nome), curso.nome, conta);
+      botao.append(iconeDe(curso.nome), curso.nome, contagem(curso.publicacoes));
       botao.setAttribute("aria-pressed", curso.nome === cursoAtivo ? "true" : "false");
       botao.onclick = function () {
         cursoAtivo = curso.nome;
@@ -428,7 +468,7 @@
   function desenharChips() {
     elChips.innerHTML = "";
 
-    const todas = criarChip("", "Todas");
+    const todas = criarChip("", "Todas", null);
     todas.setAttribute("aria-pressed", areaAtiva === "" ? "true" : "false");
     elChips.appendChild(todas);
 
@@ -449,10 +489,7 @@
     }
 
     for (const area of mostradas) {
-      const chip = criarChip(
-        area.nome,
-        nomeBonito(area.nome) + " (" + numero(area.publicacoes) + ")"
-      );
+      const chip = criarChip(area.nome, nomeBonito(area.nome), area.publicacoes);
       chip.setAttribute("aria-pressed", area.nome === areaAtiva ? "true" : "false");
       elChips.appendChild(chip);
     }
@@ -481,11 +518,12 @@
     }
   }
 
-  function criarChip(valor, rotulo) {
+  function criarChip(valor, rotulo, total) {
     const botao = document.createElement("button");
     botao.type = "button";
-    botao.className = "chip";
-    botao.textContent = rotulo;
+    botao.className = "chip chipRecorte";
+    botao.append(iconeDe(valor), rotulo);
+    if (total !== null) botao.appendChild(contagem(total));
     botao.setAttribute("aria-pressed", "false");
     botao.onclick = function () {
       areaAtiva = valor;
