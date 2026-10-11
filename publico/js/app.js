@@ -333,6 +333,44 @@
     desenharChips();
   }
 
+  /* Simbolo de cada curso, em tracos de SVG no padrao 24x24. A escolha e por
+     palavra do nome, porque os cursos vivem em tabela e podem mudar: curso
+     novo sem palavra conhecida recebe o livro. */
+  const ICONES_CURSO = [
+    ["administracao", "M4 8h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M3 13h18"],
+    ["sistemas", "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M8 20h8 M12 16v4 M10 8l-2 2 2 2 M14 8l2 2-2 2"],
+    ["contabeis", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8.5 7h7 M8.5 12h.01 M12 12h.01 M15.5 12h.01 M8.5 16h.01 M12 16h.01 M15.5 16h.01"],
+    ["direito", "M12 3v18 M7 21h10 M5 7h14 M5 7l-3 7a3 3 0 0 0 6 0z M19 7l-3 7a3 3 0 0 0 6 0z"],
+    ["estetica", "M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z M19 15v5 M16.5 17.5h5"],
+    ["fisioterapia", "M2 12h5l3-8 4 16 3-8h5"],
+    ["gastronomia", "M7 3v18 M4 3v5a3 3 0 0 0 6 0V3 M17 3v18 M17 3c-2 1.5-3 4-3 8h3"],
+    ["jornalismo", "M5 5h11a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z M17 9h3v9a2 2 0 0 1-2 2h-2 M7.5 9h6 M7.5 13h6 M7.5 16.5h3.5"],
+    ["moda", "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M8.5 8.5L20 20 M8.5 15.5L20 4"],
+    ["pedagogia", "M2 9l10-5 10 5-10 5z M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5 M22 9v6"],
+    ["educacao", "M2 9l10-5 10 5-10 5z M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5 M22 9v6"],
+    ["psicologia", "M12 4v16 M9 20h6 M6 5v4a6 6 0 0 0 12 0V5"],
+    ["servico social", "M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M3 20a6 6 0 0 1 12 0 M17 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M17 15a4.5 4.5 0 0 1 4.5 5"],
+    ["turismo", "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"],
+  ];
+  const ICONE_TODOS = "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";
+  const ICONE_LIVRO = "M8 4h11v16H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z M5 17a3 3 0 0 1 3-3h11";
+
+  function iconeDoCurso(nome) {
+    const chave = String(nome).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const achado = ICONES_CURSO.find((par) => chave.includes(par[0]));
+    const tracos = nome ? (achado ? achado[1] : ICONE_LIVRO) : ICONE_TODOS;
+
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "chipIcone");
+    svg.setAttribute("aria-hidden", "true");
+    const caminho = document.createElementNS(NS, "path");
+    caminho.setAttribute("d", tracos);
+    svg.appendChild(caminho);
+    return svg;
+  }
+
   /* Curso e area sao recortes concorrentes do mesmo acervo: escolher um solta
      o outro, senao o cruzamento devolve lista vazia sem explicar o motivo. */
   async function carregarCursos() {
@@ -348,9 +386,9 @@
 
     const todos = document.createElement("button");
     todos.type = "button";
-    todos.className = "chip";
+    todos.className = "chip chipCurso";
     todos.dataset.curso = "";
-    todos.textContent = "Todos";
+    todos.append(iconeDoCurso(""), "Todos");
     todos.setAttribute("aria-pressed", cursoAtivo ? "false" : "true");
     todos.onclick = function () {
       cursoAtivo = "";
@@ -363,9 +401,14 @@
     for (const curso of dados.itens) {
       const botao = document.createElement("button");
       botao.type = "button";
-      botao.className = "chip";
+      botao.className = "chip chipCurso";
       botao.dataset.curso = curso.nome;
-      botao.textContent = curso.nome + " (" + numero(curso.publicacoes) + ")";
+      /* a contagem so aparece no curso escolhido: treze numeros de uma vez
+         disputam atencao com os nomes, e so o do recorte ativo interessa */
+      const conta = document.createElement("span");
+      conta.className = "chipConta";
+      conta.textContent = numero(curso.publicacoes);
+      botao.append(iconeDoCurso(curso.nome), curso.nome, conta);
       botao.setAttribute("aria-pressed", curso.nome === cursoAtivo ? "true" : "false");
       botao.onclick = function () {
         cursoAtivo = curso.nome;
