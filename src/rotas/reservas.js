@@ -16,7 +16,7 @@
 const express = require("express");
 const { rota, ErroDeUso } = require("../middleware/erros");
 const { exigirAluno, exigirBiblioteca } = require("../middleware/permissao");
-const { consultar, emTransacao } = require("../db");
+const { consultar, executar, emTransacao, ERRO_DUPLICADO } = require("../db");
 const cpf = require("../servicos/cpf");
 
 const roteador = express.Router();
@@ -41,22 +41,22 @@ async function criarReserva(usuarioId, publicacaoId) {
 
   for (let tentativa = 1; tentativa <= TENTATIVAS_PROTOCOLO; tentativa++) {
     try {
-      return await emTransacao(async (conexao) => {
-        const [contagem] = await conexao.query(
+      return await emTransacao(async (banco) => {
+        const [contagem] = await banco.consultar(
           "SELECT COUNT(*) AS feitas FROM reserva WHERE protocolo LIKE ?",
           [`R${dia}-%`]
         );
-        const sequencia = String(Number(contagem[0].feitas) + tentativa).padStart(3, "0");
+        const sequencia = String(Number(contagem.feitas) + tentativa).padStart(3, "0");
         const protocolo = `R${dia}-${sequencia}`;
 
-        const [criada] = await conexao.query(
-          "INSERT INTO reserva (protocolo, usuario_id, publicacao_id) VALUES (?, ?, ?)",
+        const criada = await banco.executar(
+          "INSERT INTO reserva (protocolo, usuario_id, publicacao_id) VALUES (?, ?, ?) RETURNING id",
           [protocolo, usuarioId, publicacaoId]
         );
-        return { id: criada.insertId, protocolo };
+        return { id: criada.linhas[0].id, protocolo };
       });
     } catch (erro) {
-      if (erro && erro.code === "ER_DUP_ENTRY" && tentativa < TENTATIVAS_PROTOCOLO) {
+      if (erro && erro.code === ERRO_DUPLICADO && tentativa < TENTATIVAS_PROTOCOLO) {
         continue;
       }
       throw erro;
@@ -148,13 +148,12 @@ roteador.delete(
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id < 1) throw new ErroDeUso(400, "Reserva inválida.");
 
-    const { executar } = require("../db");
     const resultado = await executar(
       `UPDATE reserva SET situacao = 'cancelada', atendida_em = NOW()
         WHERE id = ? AND usuario_id = ? AND situacao = 'solicitada'`,
       [id, req.session.usuarioId]
     );
-    if (resultado.affectedRows === 0) {
+    if (resultado.afetadas === 0) {
       throw new ErroDeUso(404, "Reserva não encontrada ou já encerrada.");
     }
     res.json({ ok: true });
@@ -234,12 +233,11 @@ roteador.patch(
       throw new ErroDeUso(422, "Situação deve ser 'retirada' ou 'cancelada'.");
     }
 
-    const { executar } = require("../db");
     const resultado = await executar(
       "UPDATE reserva SET situacao = ?, atendida_em = NOW() WHERE id = ? AND situacao = 'solicitada'",
       [situacao, id]
     );
-    if (resultado.affectedRows === 0) {
+    if (resultado.afetadas === 0) {
       throw new ErroDeUso(404, "Reserva não encontrada ou já encerrada.");
     }
     res.json({ ok: true, situacao });

@@ -9,7 +9,7 @@
  *
  * A insensibilidade a acento nao depende da collation do servidor: o
  * importador ja gravou titulo_busca e autor_busca normalizados. Assim o
- * resultado e o mesmo em MySQL e MariaDB, com qualquer configuracao.
+ * resultado e o mesmo com qualquer configuracao de idioma do banco.
  */
 
 const { consultar } = require("../db");
@@ -23,7 +23,7 @@ const ORDENS = {
   exemplares: "exemplares DESC, p.titulo_busca ASC",
   /* o ano e texto porque a fonte traz [s.d] e (S.D). Para ordenar, extrai-se
      o primeiro grupo de quatro digitos; quem nao tem ano vai para o fim. */
-  ano: "CAST(REGEXP_SUBSTR(p.ano, '[0-9]{4}') AS UNSIGNED) DESC, p.titulo_busca ASC",
+  ano: "CAST(SUBSTRING(p.ano FROM '[0-9]{4}') AS INTEGER) DESC NULLS LAST, p.titulo_busca ASC",
 };
 
 /**
@@ -162,7 +162,7 @@ async function areas() {
        LEFT JOIN publicacao p ON p.area_id = a.id
        LEFT JOIN exemplar e ON e.publicacao_id = p.id
       GROUP BY a.id, a.nome, a.cor
-      HAVING publicacoes > 0
+      HAVING COUNT(DISTINCT p.id) > 0
       ORDER BY a.nome`
   );
 }

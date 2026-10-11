@@ -172,28 +172,31 @@ roteador.get(
 
     /* o inicio sai do proprio banco, para o corte de data seguir o relogio
        de quem gravou as buscas */
+    /* data menos um inteiro da a data de tantos dias atras */
     const [limites] = await consultar(
-      `SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS fim,
-              DATE_FORMAT(${dias ? "CURDATE() - INTERVAL ? DAY" : "COALESCE((SELECT MIN(criado_em) FROM busca_log), CURDATE())"},
-                          '%Y-%m-%d') AS inicio`,
+      `SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS fim,
+              TO_CHAR(${dias ? "CURRENT_DATE - ?::int" : "COALESCE((SELECT MIN(criado_em)::date FROM busca_log), CURRENT_DATE)"},
+                      'YYYY-MM-DD') AS inicio`,
       dias ? [dias - 1] : []
     );
     const desde = [limites.inicio + " 00:00:00"];
 
+    /* os apelidos com maiuscula vao entre aspas: sem elas o PostgreSQL devolve
+       o nome da coluna todo em minusculas */
     const [resumo] = await consultar(
       `SELECT COUNT(*) AS buscas,
-              COALESCE(SUM(resultados = 0), 0) AS semResultado,
+              COUNT(*) FILTER (WHERE resultados = 0) AS "semResultado",
               COUNT(DISTINCT termo_normalizado) AS termos,
-              COALESCE(SUM(usuario_id IS NOT NULL), 0) AS comLogin
+              COUNT(usuario_id) AS "comLogin"
          FROM busca_log
         WHERE criado_em >= ?`,
       desde
     );
 
     const porDia = await consultar(
-      `SELECT DATE_FORMAT(criado_em, '%Y-%m-%d') AS dia,
+      `SELECT TO_CHAR(criado_em, 'YYYY-MM-DD') AS dia,
               COUNT(*) AS buscas,
-              SUM(resultados = 0) AS semResultado
+              COUNT(*) FILTER (WHERE resultados = 0) AS "semResultado"
          FROM busca_log
         WHERE criado_em >= ?
         GROUP BY dia
@@ -202,19 +205,19 @@ roteador.get(
     );
 
     const porHora = await consultar(
-      `SELECT HOUR(criado_em) AS hora, COUNT(*) AS buscas
+      `SELECT EXTRACT(HOUR FROM criado_em)::int AS hora, COUNT(*) AS buscas
          FROM busca_log
         WHERE criado_em >= ?
         GROUP BY hora`,
       desde
     );
 
-    /* DAYOFWEEK: 1 e domingo, 7 e sabado */
+    /* EXTRACT(DOW) conta de 0, domingo, a 6, sabado. A tela espera de 1 a 7. */
     const porDiaSemana = await consultar(
-      `SELECT DAYOFWEEK(criado_em) AS diaSemana, COUNT(*) AS buscas
+      `SELECT EXTRACT(DOW FROM criado_em)::int + 1 AS "diaSemana", COUNT(*) AS buscas
          FROM busca_log
         WHERE criado_em >= ?
-        GROUP BY diaSemana`,
+        GROUP BY "diaSemana"`,
       desde
     );
 
@@ -243,8 +246,8 @@ roteador.get(
     const areas = await consultar(
       `SELECT a.nome AS area,
               COUNT(*) AS pedidos,
-              SUM(s.tipo = 'reserva') AS reservas,
-              SUM(s.tipo = 'interesse') AS marcacoes
+              COUNT(*) FILTER (WHERE s.tipo = 'reserva') AS reservas,
+              COUNT(*) FILTER (WHERE s.tipo = 'interesse') AS marcacoes
          FROM (SELECT publicacao_id, criado_em, 'reserva' AS tipo FROM reserva
                UNION ALL
                SELECT publicacao_id, criado_em, 'interesse' AS tipo FROM interesse) s
@@ -282,7 +285,7 @@ roteador.get(
       `SELECT (SELECT COUNT(*) FROM publicacao) AS publicacoes,
               (SELECT COUNT(*) FROM exemplar) AS exemplares,
               (SELECT COUNT(*) FROM busca_log) AS buscas,
-              (SELECT COUNT(*) FROM busca_log WHERE resultados = 0) AS buscasSemResultado,
+              (SELECT COUNT(*) FROM busca_log WHERE resultados = 0) AS "buscasSemResultado",
               (SELECT COUNT(*) FROM interesse) AS interesses,
               (SELECT COUNT(*) FROM usuario WHERE perfil = 'aluno') AS alunos`
     );

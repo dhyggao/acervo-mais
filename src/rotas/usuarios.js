@@ -52,7 +52,11 @@ roteador.get(
     const parametros = [];
 
     if (termo) {
-      condicoes.push("(LOWER(u.nome) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(u.matricula) LIKE ?)");
+      /* o termo chega sem acento e minusculo; unaccent faz o mesmo com o nome
+         gravado, para "joao" achar "João" */
+      condicoes.push(
+        "(unaccent(LOWER(u.nome)) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(u.matricula) LIKE ?)"
+      );
       parametros.push(`%${termo}%`, `%${termo}%`, `%${termo}%`);
     }
     if (["aluno", "bibliotecario", "admin"].includes(perfil)) {
@@ -121,11 +125,11 @@ roteador.patch(
       throw new ErroDeUso(422, "Você não pode desativar a sua própria conta.");
     }
 
-    const ativo = req.body.ativo ? 1 : 0;
+    const ativo = Boolean(req.body.ativo);
     const resultado = await executar("UPDATE usuario SET ativo = ? WHERE id = ?", [ativo, id]);
-    if (resultado.affectedRows === 0) throw new ErroDeUso(404, "Conta não encontrada.");
+    if (resultado.afetadas === 0) throw new ErroDeUso(404, "Conta não encontrada.");
 
-    res.json({ ok: true, ativo: Boolean(ativo) });
+    res.json({ ok: true, ativo });
   })
 );
 

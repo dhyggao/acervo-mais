@@ -55,18 +55,18 @@ function deduzirArea(publicacoes) {
   return [...contagem.entries()].sort((a, b) => b[1] - a[1])[0][0];
 }
 
-async function acharOuCriarArea(conexao, nome) {
-  const [existentes] = await conexao.query(
+async function acharOuCriarArea(banco, nome) {
+  const existentes = await banco.consultar(
     "SELECT id FROM area WHERE nome = ? LIMIT 1",
     [nome]
   );
   if (existentes.length) return existentes[0].id;
 
-  const [criada] = await conexao.query(
-    "INSERT INTO area (nome, cor) VALUES (?, ?)",
+  const criada = await banco.executar(
+    "INSERT INTO area (nome, cor) VALUES (?, ?) RETURNING id",
     [nome, "#2E3BE0"]
   );
-  return criada.insertId;
+  return criada.linhas[0].id;
 }
 
 /**
@@ -122,16 +122,17 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
     );
   }
 
-  return emTransacao(async (conexao) => {
-    const areaId = await acharOuCriarArea(conexao, nomeArea);
+  return emTransacao(async (banco) => {
+    const areaId = await acharOuCriarArea(banco, nomeArea);
 
     /* a importacao e criada antes das publicacoes porque exemplar aponta para
        ela; os numeros sao atualizados no fim */
-    const [inserida] = await conexao.query(
+    const inserida = await banco.executar(
       `INSERT INTO importacao
          (nome_arquivo, area_id, data_emissao_relatorio, usuario_id,
           total_declarado_relatorio, status)
-       VALUES (?, ?, ?, ?, ?, 'sucesso')`,
+       VALUES (?, ?, ?, ?, ?, 'sucesso')
+       RETURNING id`,
       [
         nomeArquivo,
         areaId,
@@ -140,7 +141,7 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
         analise.totalPublicacoesDeclarado,
       ]
     );
-    const importacaoId = inserida.insertId;
+    const importacaoId = inserida.linhas[0].id;
 
     const registroDefeitos = [];
     const colisoesDeTombo = [];
@@ -158,24 +159,27 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
       );
 
       /* RN04: a chave e (cod_publicacao, area_id), entao a gravacao nunca
-         alcanca publicacao de outra area */
-      await conexao.query(
+         alcanca publicacao de outra area. EXCLUDED e a linha que tentou
+         entrar; o RETURNING devolve o id tanto na criacao quanto na
+         atualizacao */
+      const gravada = await banco.executar(
         `INSERT INTO publicacao
            (cod_publicacao, titulo, titulo_busca, autor, autor_busca, ano,
             edicao, area_id, assunto, editora, titulo_original,
             observacao_importacao)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE
-           titulo = VALUES(titulo),
-           titulo_busca = VALUES(titulo_busca),
-           autor = VALUES(autor),
-           autor_busca = VALUES(autor_busca),
-           ano = VALUES(ano),
-           edicao = VALUES(edicao),
-           assunto = COALESCE(VALUES(assunto), assunto),
-           editora = COALESCE(VALUES(editora), editora),
-           titulo_original = COALESCE(VALUES(titulo_original), titulo_original),
-           observacao_importacao = VALUES(observacao_importacao)`,
+         ON CONFLICT (cod_publicacao, area_id) DO UPDATE SET
+           titulo = EXCLUDED.titulo,
+           titulo_busca = EXCLUDED.titulo_busca,
+           autor = EXCLUDED.autor,
+           autor_busca = EXCLUDED.autor_busca,
+           ano = EXCLUDED.ano,
+           edicao = EXCLUDED.edicao,
+           assunto = COALESCE(EXCLUDED.assunto, publicacao.assunto),
+           editora = COALESCE(EXCLUDED.editora, publicacao.editora),
+           titulo_original = COALESCE(EXCLUDED.titulo_original, publicacao.titulo_original),
+           observacao_importacao = EXCLUDED.observacao_importacao
+         RETURNING id`,
         [
           p.cod,
           titulo,
@@ -192,16 +196,12 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
         ]
       );
 
-      const [achada] = await conexao.query(
-        "SELECT id FROM publicacao WHERE cod_publicacao = ? AND area_id = ? LIMIT 1",
-        [p.cod, areaId]
-      );
-      const publicacaoId = achada[0].id;
+      const publicacaoId = gravada.linhas[0].id;
       publicacoesGravadas++;
 
       /* RN03: apagar e reinserir os exemplares desta publicacao torna a
          reimportacao idempotente, sem duplicar nem deixar orfao para tras */
-      await conexao.query("DELETE FROM exemplar WHERE publicacao_id = ?", [
+      await banco.executar("DELETE FROM exemplar WHERE publicacao_id = ?", [
         publicacaoId,
       ]);
 
@@ -209,7 +209,7 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
         if (e.tombo) {
           /* o mesmo numero de tombo em outra publicacao e legitimo no acervo:
              acontece 10 vezes nas listas reais. Nao bloqueia, mas fica no log */
-          const [donos] = await conexao.query(
+          const donos = await banco.consultar(
             `SELECT p.cod_publicacao, p.titulo
                FROM exemplar e
                JOIN publicacao p ON p.id = e.publicacao_id
@@ -224,7 +224,7 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
           }
         }
 
-        await conexao.query(
+        await banco.executar(
           `INSERT INTO exemplar
              (publicacao_id, tombo, numero_sequencial, edicao, ano, importacao_id)
            VALUES (?, ?, ?, ?, ?, ?)`,
@@ -254,7 +254,7 @@ async function importarArquivo({ origem, nomeArquivo, usuarioId = null }) {
       colisoesDeTombo,
     });
 
-    await conexao.query(
+    await banco.executar(
       `UPDATE importacao
           SET publicacoes_lidas = ?, exemplares_lidos = ?, exemplares_distintos = ?,
               divergencia = ?, status = ?, log = ?

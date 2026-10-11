@@ -99,16 +99,18 @@ roteador.post(
     const hash = await bcrypt.hash(senha, CUSTO_BCRYPT);
     const criado = await executar(
       `INSERT INTO usuario (nome, email, senha_hash, matricula, cpf, curso, telefone, perfil)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'aluno')`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'aluno')
+       RETURNING id`,
       [nome, email, hash, matricula, cpf, curso, telefone]
     );
+    const id = criado.linhas[0].id;
 
-    req.session.usuarioId = criado.insertId;
+    req.session.usuarioId = id;
     req.session.perfil = "aluno";
     req.session.nome = nome;
 
     res.status(201).json({
-      usuario: { id: criado.insertId, nome, email, matricula, curso, perfil: "aluno" },
+      usuario: { id, nome, email, matricula, curso, perfil: "aluno" },
     });
   })
 );
@@ -191,7 +193,7 @@ roteador.get(
       return res.json({ usuario: null });
     }
     const encontrados = await consultar(
-      "SELECT id, nome, email, matricula, curso, perfil FROM usuario WHERE id = ? AND ativo = 1 LIMIT 1",
+      "SELECT id, nome, email, matricula, curso, perfil FROM usuario WHERE id = ? AND ativo LIMIT 1",
       [req.session.usuarioId]
     );
     if (!encontrados.length) {

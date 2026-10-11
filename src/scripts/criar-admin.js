@@ -44,7 +44,7 @@ async function principal() {
 
   if (existentes.length) {
     await executar(
-      "UPDATE usuario SET nome = ?, senha_hash = ?, perfil = 'admin', ativo = 1 WHERE id = ?",
+      "UPDATE usuario SET nome = ?, senha_hash = ?, perfil = 'admin', ativo = TRUE WHERE id = ?",
       [nome, hash, existentes[0].id]
     );
     console.log(`Administrador atualizado: ${email}`);

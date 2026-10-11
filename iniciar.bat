@@ -40,14 +40,13 @@ if not exist "node_modules" (
   )
 )
 
-sc query MariaDB | find "RUNNING" >nul
+rem "sc query" sem filtro lista so os servicos em execucao; o nome do servico
+rem do PostgreSQL muda com a versao, por exemplo postgresql-x64-17
+sc query | findstr /i "postgresql" >nul
 if errorlevel 1 (
-  sc query MySQL80 | find "RUNNING" >nul
-  if errorlevel 1 (
-    echo   [AVISO] Nenhum servico de banco parece estar rodando.
-    echo   O catalogo vai abrir, mas sem dados.
-    echo.
-  )
+  echo   [AVISO] O servico do PostgreSQL nao parece estar rodando.
+  echo   O catalogo vai abrir, mas sem dados.
+  echo.
 )
 
 echo   Abrindo o catalogo no navegador em instantes...

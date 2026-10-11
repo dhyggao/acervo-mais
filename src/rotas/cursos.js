@@ -29,7 +29,7 @@ roteador.get(
          LEFT JOIN curso_area ca ON ca.curso_id = c.id
          LEFT JOIN publicacao p ON p.area_id = ca.area_id
         GROUP BY c.id, c.nome
-       HAVING publicacoes > 0
+       HAVING COUNT(DISTINCT p.id) > 0
         ORDER BY c.nome`
     );
     res.json({

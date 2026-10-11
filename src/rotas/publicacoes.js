@@ -13,6 +13,18 @@ const busca = require("../servicos/busca");
 
 const roteador = express.Router();
 
+/* area e curso chegam pela URL, digitados ou vindos de QR Code: "direito" tem
+   de achar "DIREITO" e "administracao", "ADMINISTRAÇÃO". O PostgreSQL compara
+   texto ao pe da letra, entao a tolerancia e pedida aqui. */
+const NOME_IGUAL = "unaccent(UPPER(nome)) = unaccent(UPPER(?))";
+
+/* o mesmo parametro aceita o id. Texto que nao e inteiro vira 0, que nao
+   existe, em vez de chegar ao banco e estourar a conversao para INTEGER. */
+function idOuZero(valor) {
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : 0;
+}
+
 /* A busca do catalogo roda enquanto o aluno digita, entao "c", "ci", "cie" e
    "ciencias" chegam como consultas separadas. Uma consulta que continua ou
    apaga a anterior da mesma pessoa, dentro desta janela, e a mesma busca. */
@@ -68,11 +80,12 @@ async function registrarBusca({ quem, termo, areaId, resultados, usuarioId }) {
 
     const resultado = await executar(
       `INSERT INTO busca_log (termo, termo_normalizado, area_id, resultados, usuario_id)
-       VALUES (?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?)
+       RETURNING id`,
       [limpo.slice(0, 300), normalizado, areaId, resultados, usuarioId]
     );
     esquecerBuscasAntigas(agora);
-    ultimaBusca.set(quem, { id: resultado.insertId, termo: normalizado, em: agora });
+    ultimaBusca.set(quem, { id: resultado.linhas[0].id, termo: normalizado, em: agora });
   } catch (erro) {
     console.error("[busca_log] nao foi possivel registrar a busca:", erro.message);
   }
@@ -100,8 +113,8 @@ roteador.get(
     let areaId = null;
     if (req.query.area) {
       const achadas = await consultar(
-        "SELECT id FROM area WHERE nome = ? OR id = ? LIMIT 1",
-        [String(req.query.area), Number(req.query.area) || 0]
+        `SELECT id FROM area WHERE ${NOME_IGUAL} OR id = ? LIMIT 1`,
+        [String(req.query.area), idOuZero(req.query.area)]
       );
       if (achadas.length === 0) {
         throw new ErroDeUso(404, `Area nao encontrada: ${req.query.area}`);
@@ -112,8 +125,8 @@ roteador.get(
     let cursoId = null;
     if (req.query.curso) {
       const achados = await consultar(
-        "SELECT id FROM curso WHERE nome = ? OR id = ? LIMIT 1",
-        [String(req.query.curso), Number(req.query.curso) || 0]
+        `SELECT id FROM curso WHERE ${NOME_IGUAL} OR id = ? LIMIT 1`,
+        [String(req.query.curso), idOuZero(req.query.curso)]
       );
       if (achados.length === 0) {
         throw new ErroDeUso(404, `Curso nao encontrado: ${req.query.curso}`);

@@ -58,10 +58,10 @@ roteador.post(
     }
 
     const criado = await executar(
-      "INSERT INTO interesse (usuario_id, publicacao_id) VALUES (?, ?)",
+      "INSERT INTO interesse (usuario_id, publicacao_id) VALUES (?, ?) RETURNING id",
       [req.session.usuarioId, publicacaoId]
     );
-    res.status(201).json({ id: criado.insertId });
+    res.status(201).json({ id: criado.linhas[0].id });
   })
 );
 
@@ -78,7 +78,7 @@ roteador.delete(
       "DELETE FROM interesse WHERE id = ? AND usuario_id = ?",
       [id, req.session.usuarioId]
     );
-    if (resultado.affectedRows === 0) {
+    if (resultado.afetadas === 0) {
       throw new ErroDeUso(404, "Item não encontrado na sua lista.");
     }
     res.json({ ok: true });

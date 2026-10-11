@@ -14,8 +14,6 @@
 -- lendo a senha da variavel de ambiente ADMIN_SENHA, nunca fixa no codigo.
 -- -------------------------------------------------------------------------
 
-USE acervo_mais;
-
 INSERT INTO area (nome, cor) VALUES
   ('ADMINISTRAÇÃO', '#272986'),
   ('ARTE - ARQUITETURA', '#3C801E'),
@@ -49,4 +47,4 @@ INSERT INTO area (nome, cor) VALUES
   ('SERVIÇO SOCIAL', '#21548C'),
   ('TURISMO', '#637722'),
   ('ÉTICA', '#86218C')
-ON DUPLICATE KEY UPDATE cor = VALUES(cor);
+ON CONFLICT (nome) DO UPDATE SET cor = EXCLUDED.cor;

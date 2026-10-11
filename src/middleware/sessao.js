@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Sessao gravada em MySQL, na tabela sessions.
+ * Sessao gravada em PostgreSQL, na tabela sessions.
  *
  * O cookie e httpOnly e sameSite=lax: httpOnly impede que qualquer script da
  * pagina leia o identificador da sessao, e sameSite=lax evita que outro site
@@ -9,22 +9,17 @@
  */
 
 const session = require("express-session");
-const MySQLStore = require("express-mysql-session")(session);
+const PgStore = require("connect-pg-simple")(session);
+const { pool } = require("../db");
 
 function criarSessao() {
   const horas = Number(process.env.SESSAO_HORAS || 12);
 
-  const armazenamento = new MySQLStore({
-    host: process.env.DB_HOST || "localhost",
-    port: Number(process.env.DB_PORTA || 3306),
-    user: process.env.DB_USUARIO,
-    password: process.env.DB_SENHA,
-    database: process.env.DB_NOME || "acervo_mais",
-    createDatabaseTable: false,
-    schema: {
-      tableName: "sessions",
-      columnNames: { session_id: "session_id", expires: "expires", data: "data" },
-    },
+  /* usa o mesmo pool do resto do sistema; a tabela vem do 01_schema.sql */
+  const armazenamento = new PgStore({
+    pool,
+    tableName: "sessions",
+    createTableIfMissing: false,
   });
 
   const segredo = process.env.SESSAO_SEGREDO;
