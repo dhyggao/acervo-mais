@@ -52,6 +52,9 @@
     </button>
 
     <p class="grupoLateral">Dados</p>
+    <button class="itemLateral" type="button" data-secao="dashboard">
+      <span class="marcaLateral" aria-hidden="true"></span>Dashboard de buscas
+    </button>
     <button class="itemLateral" type="button" data-secao="importacao">
       <span class="marcaLateral" aria-hidden="true"></span>Importar listas
     </button>
@@ -200,6 +203,72 @@
       </div>
     </section>
 
+    <!-- ----------------------------------------------------- dashboard -->
+    <section class="secao" data-secao="dashboard" hidden>
+      <h1>Dashboard de buscas</h1>
+      <p class="subtituloSecao">
+        O que os alunos procuram no catálogo, somado. Nenhum gráfico mostra o
+        que uma pessoa específica pesquisou.
+      </p>
+
+      <div class="filtroPeriodo" role="group" aria-label="Período">
+        <button class="btPeriodo" type="button" data-dias="7" aria-pressed="false">7 dias</button>
+        <button class="btPeriodo" type="button" data-dias="30" aria-pressed="true">30 dias</button>
+        <button class="btPeriodo" type="button" data-dias="90" aria-pressed="false">90 dias</button>
+        <button class="btPeriodo" type="button" data-dias="365" aria-pressed="false">12 meses</button>
+        <button class="btPeriodo" type="button" data-dias="0" aria-pressed="false">Tudo</button>
+      </div>
+
+      <div class="metricas" id="metricasBuscas" aria-live="polite"></div>
+
+      <div class="painel">
+        <h2>Buscas por dia</h2>
+        <p class="explica" id="explicaDia">
+          Total de consultas por dia e quantas delas não encontraram nenhum título.
+        </p>
+        <div class="grafico" id="grafDia"></div>
+      </div>
+
+      <div class="gradeGraficos">
+        <div class="painel">
+          <h2>Termos mais pesquisados</h2>
+          <p class="explica">Os dez termos mais buscados no período.</p>
+          <div class="grafico" id="grafTermos"></div>
+        </div>
+        <div class="painel">
+          <h2>Demanda não atendida</h2>
+          <p class="explica">
+            Termos que não encontraram nada no acervo. É a lista de partida
+            para decidir compras.
+          </p>
+          <div class="grafico" id="grafSemResultado"></div>
+        </div>
+      </div>
+
+      <div class="gradeGraficos">
+        <div class="painel">
+          <h2>Horário das buscas</h2>
+          <p class="explica">Em que hora do dia o catálogo é mais consultado.</p>
+          <div class="grafico" id="grafHora"></div>
+        </div>
+        <div class="painel">
+          <h2>Dia da semana</h2>
+          <p class="explica">Em que dias da semana o catálogo é mais consultado.</p>
+          <div class="grafico" id="grafSemana"></div>
+        </div>
+      </div>
+
+      <div class="painel">
+        <h2>Áreas mais procuradas</h2>
+        <p class="explica">
+          Reservas e marcações de interesse somadas por área do título. A busca
+          em si não registra a área do livro encontrado, então este é o sinal
+          mais fiel de qual parte do acervo é procurada.
+        </p>
+        <div class="grafico" id="grafAreas"></div>
+      </div>
+    </section>
+
     <!-- ---------------------------------------------------- relatorios -->
     <section class="secao" data-secao="relatorios" hidden>
       <h1>Relatórios</h1>
@@ -310,6 +379,7 @@
 <script src="js/tema.js"></script>
 <script src="js/sessao.js"></script>
 <script src="js/capa.js"></script>
+<script src="js/graficos.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

@@ -21,6 +21,8 @@
   let paginaAcervo = 1;
   let atrasoAcervo = null;
   let atrasoUsuario = null;
+  let diasDashboard = 30;
+  let ultimoDashboard = null;
 
   /* --------------------------------------------------------------- base */
 
@@ -336,6 +338,183 @@
     ]);
   }
 
+  /* ---------------------------------------------------------- dashboard */
+
+  const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+  function cartaoComNota(valor, rotulo, nota) {
+    const div = document.createElement("div");
+    div.className = "metrica";
+    const b = document.createElement("b");
+    b.textContent = valor;
+    const span = document.createElement("span");
+    span.textContent = rotulo;
+    div.append(b, span);
+    if (nota) {
+      const small = document.createElement("small");
+      small.textContent = nota;
+      div.appendChild(small);
+    }
+    return div;
+  }
+
+  function porcento(parte, todo) {
+    if (!todo) return "0%";
+    return (Math.round((parte / todo) * 1000) / 10).toLocaleString("pt-BR") + "%";
+  }
+
+  /** Todos os dias do periodo, inclusive os sem busca, que valem zero. */
+  function diasDoPeriodo(inicio, fim) {
+    const dias = [];
+    const cursor = new Date(inicio + "T00:00:00Z");
+    const ultimo = new Date(fim + "T00:00:00Z");
+    while (cursor <= ultimo) {
+      dias.push(cursor.toISOString().slice(0, 10));
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return dias;
+  }
+
+  function desenharDashboard(d) {
+    const r = d.resumo;
+    const buscas = Number(r.buscas);
+    const semResultado = Number(r.semResultado);
+    const alvo = document.getElementById("metricasBuscas");
+    alvo.innerHTML = "";
+    alvo.append(
+      cartaoComNota(numero(buscas), "buscas no período"),
+      cartaoComNota(porcento(buscas - semResultado, buscas), "encontraram algum título"),
+      cartaoComNota(numero(semResultado), "buscas sem resultado", porcento(semResultado, buscas) + " do total"),
+      cartaoComNota(numero(r.termos), "termos diferentes"),
+      cartaoComNota(numero(r.comLogin), "feitas com login", porcento(Number(r.comLogin), buscas) + " do total")
+    );
+
+    const periodo = d.periodo.inicio === d.periodo.fim
+      ? "em " + data(d.periodo.inicio)
+      : "de " + data(d.periodo.inicio) + " a " + data(d.periodo.fim);
+    document.getElementById("explicaDia").textContent =
+      "Total de consultas por dia e quantas delas não encontraram nenhum título, " + periodo + ".";
+
+    /* ---- buscas por dia */
+    const dias = diasDoPeriodo(d.periodo.inicio, d.periodo.fim);
+    const mapaDia = new Map(d.porDia.map((l) => [l.dia, l]));
+    const totalDia = dias.map((dia) => Number((mapaDia.get(dia) || {}).buscas || 0));
+    const zeroDia = dias.map((dia) => Number((mapaDia.get(dia) || {}).semResultado || 0));
+    const elDia = document.getElementById("grafDia");
+    Graficos.linhas(elDia, {
+      rotulos: dias.map((dia) => dia.slice(8, 10) + "/" + dia.slice(5, 7)),
+      rotulosLongos: dias.map((dia) =>
+        DIAS_SEMANA[new Date(dia + "T00:00:00Z").getUTCDay()] + ", " + data(dia)
+      ),
+      series: [
+        { nome: "Buscas", classe: "s1", valores: totalDia },
+        { nome: "Sem resultado", classe: "s2", valores: zeroDia },
+      ],
+      descricao: "Buscas por dia " + periodo + ": " + numero(buscas) + " no total, " +
+        numero(semResultado) + " sem resultado.",
+    });
+    Graficos.tabela(
+      elDia,
+      ["Dia", "Buscas", "Sem resultado"],
+      dias.map((dia, i) => [data(dia), numero(totalDia[i]), numero(zeroDia[i])])
+        .filter((_, i) => totalDia[i] > 0)
+    );
+
+    /* ---- termos */
+    Graficos.barras(document.getElementById("grafTermos"), {
+      classe: "s1",
+      nomeValor: "Buscas",
+      vazio: "Nenhuma busca no período.",
+      itens: d.termos.map((t) => ({
+        rotulo: t.termo,
+        valor: Number(t.vezes),
+        detalhes: [{ nome: "Títulos encontrados", valor: numero(t.resultados) }],
+      })),
+    });
+
+    Graficos.barras(document.getElementById("grafSemResultado"), {
+      classe: "s2",
+      nomeValor: "Buscas sem resultado",
+      vazio: "Toda busca do período encontrou algum título.",
+      itens: d.semResultado.map((t) => ({ rotulo: t.termo, valor: Number(t.vezes) })),
+    });
+
+    /* ---- hora e dia da semana */
+    const mapaHora = new Map(d.porHora.map((l) => [Number(l.hora), Number(l.buscas)]));
+    const horas = Array.from({ length: 24 }, (_, h) => ({
+      rotulo: h + "h",
+      rotuloLongo: h + "h às " + h + "h59",
+      valor: mapaHora.get(h) || 0,
+    }));
+    const elHora = document.getElementById("grafHora");
+    Graficos.colunas(elHora, {
+      itens: horas,
+      nomeValor: "Buscas",
+      cadaRotulo: 3,
+      descricao: "Buscas por hora do dia.",
+    });
+    Graficos.tabela(elHora, ["Hora", "Buscas"],
+      horas.filter((h) => h.valor > 0).map((h) => [h.rotuloLongo, numero(h.valor)]));
+
+    const mapaSemana = new Map(d.porDiaSemana.map((l) => [Number(l.diaSemana), Number(l.buscas)]));
+    /* a semana comeca na segunda, que e como a biblioteca pensa o expediente */
+    const semana = [2, 3, 4, 5, 6, 7, 1].map((n) => ({
+      rotulo: DIAS_SEMANA[n - 1].slice(0, 3),
+      rotuloLongo: DIAS_SEMANA[n - 1],
+      valor: mapaSemana.get(n) || 0,
+    }));
+    const elSemana = document.getElementById("grafSemana");
+    Graficos.colunas(elSemana, {
+      itens: semana,
+      nomeValor: "Buscas",
+      descricao: "Buscas por dia da semana.",
+    });
+    Graficos.tabela(elSemana, ["Dia", "Buscas"], semana.map((s) => [s.rotuloLongo, numero(s.valor)]));
+
+    /* ---- areas */
+    Graficos.barras(document.getElementById("grafAreas"), {
+      classe: "s1",
+      nomeValor: "Reservas e marcações",
+      vazio: "Nenhuma reserva ou marcação de interesse no período.",
+      itens: d.areas.map((a) => ({
+        rotulo: nomeBonito(a.area),
+        valor: Number(a.pedidos),
+        detalhes: [
+          { nome: "Reservas", valor: numero(a.reservas) },
+          { nome: "Marcações", valor: numero(a.marcacoes) },
+        ],
+      })),
+    });
+  }
+
+  async function carregarDashboard() {
+    const dados = await pedir("/api/relatorios/dashboard-buscas?dias=" + diasDashboard);
+    ultimoDashboard = dados;
+    desenharDashboard(dados);
+  }
+
+  function ligarDashboard() {
+    for (const botao of document.querySelectorAll(".btPeriodo")) {
+      botao.addEventListener("click", function () {
+        diasDashboard = Number(botao.dataset.dias);
+        for (const outro of document.querySelectorAll(".btPeriodo")) {
+          outro.setAttribute("aria-pressed", outro === botao ? "true" : "false");
+        }
+        carregarDashboard().catch((e) => avisarErro("dashboard", e.message));
+      });
+    }
+
+    /* o SVG e desenhado na largura do painel: ao redimensionar, redesenha */
+    let atrasoTela = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(atrasoTela);
+      atrasoTela = setTimeout(function () {
+        const secao = document.querySelector('.secao[data-secao="dashboard"]');
+        if (ultimoDashboard && secao && !secao.hidden) desenharDashboard(ultimoDashboard);
+      }, 200);
+    });
+  }
+
   /* -------------------------------------------------------- importacoes */
 
   async function carregarImportacoes() {
@@ -404,6 +583,7 @@
     fila: carregarFila,
     alunos: () => carregarUsuarios(""),
     importacao: carregarImportacoes,
+    dashboard: carregarDashboard,
     relatorios: carregarRelatorios,
     etiquetas: carregarEtiquetas,
     circulacao: null,
@@ -561,6 +741,7 @@
     ligarFiltrosAcervo();
     ligarExportacoes();
     ligarImportacao();
+    ligarDashboard();
 
     const pedida = String(location.hash || "").replace("#", "");
     abrir(CARREGADORES.hasOwnProperty(pedida) ? pedida : "painel");

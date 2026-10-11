@@ -153,6 +153,123 @@ roteador.get(
   })
 );
 
+/* periodos aceitos pelo dashboard, em dias; 0 e o historico inteiro */
+const PERIODOS_DASHBOARD = [7, 30, 90, 365, 0];
+
+/**
+ * GET /api/relatorios/dashboard-buscas?dias=30
+ * Tudo que o dashboard de buscas desenha, numa resposta so. Como os demais
+ * relatorios, so devolve somas: nenhuma linha identifica quem pesquisou.
+ */
+roteador.get(
+  "/relatorios/dashboard-buscas",
+  exigirBiblioteca,
+  rota(async (req, res) => {
+    const dias = Number(req.query.dias === undefined ? 30 : req.query.dias);
+    if (!PERIODOS_DASHBOARD.includes(dias)) {
+      throw new ErroDeUso(422, "Periodo invalido. Use 7, 30, 90, 365 ou 0 para tudo.");
+    }
+
+    /* o inicio sai do proprio banco, para o corte de data seguir o relogio
+       de quem gravou as buscas */
+    const [limites] = await consultar(
+      `SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS fim,
+              DATE_FORMAT(${dias ? "CURDATE() - INTERVAL ? DAY" : "COALESCE((SELECT MIN(criado_em) FROM busca_log), CURDATE())"},
+                          '%Y-%m-%d') AS inicio`,
+      dias ? [dias - 1] : []
+    );
+    const desde = [limites.inicio + " 00:00:00"];
+
+    const [resumo] = await consultar(
+      `SELECT COUNT(*) AS buscas,
+              COALESCE(SUM(resultados = 0), 0) AS semResultado,
+              COUNT(DISTINCT termo_normalizado) AS termos,
+              COALESCE(SUM(usuario_id IS NOT NULL), 0) AS comLogin
+         FROM busca_log
+        WHERE criado_em >= ?`,
+      desde
+    );
+
+    const porDia = await consultar(
+      `SELECT DATE_FORMAT(criado_em, '%Y-%m-%d') AS dia,
+              COUNT(*) AS buscas,
+              SUM(resultados = 0) AS semResultado
+         FROM busca_log
+        WHERE criado_em >= ?
+        GROUP BY dia
+        ORDER BY dia`,
+      desde
+    );
+
+    const porHora = await consultar(
+      `SELECT HOUR(criado_em) AS hora, COUNT(*) AS buscas
+         FROM busca_log
+        WHERE criado_em >= ?
+        GROUP BY hora`,
+      desde
+    );
+
+    /* DAYOFWEEK: 1 e domingo, 7 e sabado */
+    const porDiaSemana = await consultar(
+      `SELECT DAYOFWEEK(criado_em) AS diaSemana, COUNT(*) AS buscas
+         FROM busca_log
+        WHERE criado_em >= ?
+        GROUP BY diaSemana`,
+      desde
+    );
+
+    const termos = await consultar(
+      `SELECT termo_normalizado AS termo, COUNT(*) AS vezes, MAX(resultados) AS resultados
+         FROM busca_log
+        WHERE criado_em >= ?
+        GROUP BY termo_normalizado
+        ORDER BY vezes DESC, termo
+        LIMIT 10`,
+      desde
+    );
+
+    const semResultado = await consultar(
+      `SELECT termo_normalizado AS termo, COUNT(*) AS vezes
+         FROM busca_log
+        WHERE criado_em >= ? AND resultados = 0
+        GROUP BY termo_normalizado
+        ORDER BY vezes DESC, termo
+        LIMIT 10`,
+      desde
+    );
+
+    /* a busca nao grava a area do titulo encontrado, entao a procura por area
+       vem do que o aluno fez depois de achar: reservar ou marcar interesse */
+    const areas = await consultar(
+      `SELECT a.nome AS area,
+              COUNT(*) AS pedidos,
+              SUM(s.tipo = 'reserva') AS reservas,
+              SUM(s.tipo = 'interesse') AS marcacoes
+         FROM (SELECT publicacao_id, criado_em, 'reserva' AS tipo FROM reserva
+               UNION ALL
+               SELECT publicacao_id, criado_em, 'interesse' AS tipo FROM interesse) s
+         JOIN publicacao p ON p.id = s.publicacao_id
+         JOIN area a ON a.id = p.area_id
+        WHERE s.criado_em >= ?
+        GROUP BY a.id, a.nome
+        ORDER BY pedidos DESC, a.nome
+        LIMIT 10`,
+      desde
+    );
+
+    res.json({
+      periodo: { dias, inicio: limites.inicio, fim: limites.fim },
+      resumo,
+      porDia,
+      porHora,
+      porDiaSemana,
+      termos,
+      semResultado,
+      areas,
+    });
+  })
+);
+
 /**
  * GET /api/relatorios/resumo
  * Numeros do topo do painel.

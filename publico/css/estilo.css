@@ -7,6 +7,10 @@
 :root{
     /* Paleta oficial ciesa.br */
     --azul:#2E3BE0;
+    /* series dos graficos: 1 = buscas, 2 = sem resultado. Cada tema tem o
+       seu par, conferido para daltonismo contra o fundo do proprio tema */
+    --grafico-1:#2E3BE0;
+    --grafico-2:#C0621B;
     --azul-escuro:#2532B8;
     --azul-suave:#EEF1FF;
     --azul-linha:#D3D8FA;
@@ -63,6 +67,8 @@
 
 body[data-tema="verde"]{
     --azul:#1F7A3A;
+    --grafico-1:#1F7A3A;
+    --grafico-2:#9B4DCA;
     --azul-escuro:#15622D;
     --azul-suave:#E9F6EC;
     --azul-linha:#BFE3C8;
@@ -110,6 +116,8 @@ body[data-tema="verde"]{
 
 body[data-tema="lilas"]{
     --azul:#6B3FD4;
+    --grafico-1:#6B3FD4;
+    --grafico-2:#C0621B;
     --azul-escuro:#54309F;
     --azul-suave:#F1ECFD;
     --azul-linha:#DCD1F8;
@@ -157,6 +165,8 @@ body[data-tema="lilas"]{
 
 body[data-tema="sepia"]{
     --azul:#1F5FA8;
+    --grafico-1:#1F5FA8;
+    --grafico-2:#B5561A;
     --azul-escuro:#174B85;
     --azul-suave:#EFE6D2;
     --azul-linha:#DCCDAE;
@@ -207,6 +217,8 @@ body[data-tema="escuro"]{
        de marcar são desenhados por ele, não pelo CSS da página */
     color-scheme:dark;
     --azul:#8E9BFF;
+    --grafico-1:#6674F2;
+    --grafico-2:#C9772C;
     --azul-escuro:#AEB7FF;
     --azul-suave:#1C2340;
     --azul-linha:#39447A;
@@ -254,6 +266,8 @@ body[data-tema="escuro"]{
 
 body[data-tema="contraste"]{
     --azul:#0000A0;
+    --grafico-1:#1F30D6;
+    --grafico-2:#B35A00;
     --azul-escuro:#00007A;
     --azul-suave:#FFFFFF;
     --azul-linha:#000000;
@@ -302,6 +316,8 @@ body[data-tema="contraste"]{
 body[data-tema="noturno"]{
     color-scheme:dark;
     --azul:#4FD1C5;
+    --grafico-1:#2EA398;
+    --grafico-2:#C9772C;
     --azul-escuro:#7FE3D8;
     --azul-suave:#10302E;
     --azul-linha:#2C5E58;
@@ -350,6 +366,8 @@ body[data-tema="noturno"]{
 body[data-tema="ambar"]{
     color-scheme:dark;
     --azul:#F5C542;
+    --grafico-1:#B58819;
+    --grafico-2:#5A84EE;
     --azul-escuro:#F7D77A;
     --azul-suave:#2A2314;
     --azul-linha:#5A4A22;
@@ -856,6 +874,80 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .secao[hidden]{display:none}
 
 .barraFerramentas{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px}
+
+/* ---------- Dashboard de buscas ---------- */
+.filtroPeriodo{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.btPeriodo{
+  font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:7px 14px;
+  border-radius:999px;border:1px solid var(--linha-forte);background:var(--papel);
+  color:var(--tinta-fraca);
+}
+.btPeriodo:hover{border-color:var(--azul);color:var(--azul-escuro)}
+.btPeriodo[aria-pressed="true"]{background:var(--azul);border-color:var(--azul);color:var(--sobre-acento)}
+.btPeriodo:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.metrica small{display:block;margin-top:2px;font-size:12px;color:var(--tinta-tenue)}
+
+.gradeGraficos{
+  display:grid;gap:18px;margin:0 0 18px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+}
+.gradeGraficos>.painel{margin:0;min-width:0}
+.grafico{position:relative;min-height:40px}
+.grafico svg{display:block;width:100%;height:auto;overflow:visible}
+
+.legendaGrafico{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 8px;font-size:12.5px;color:var(--tinta-fraca)}
+.legendaGrafico span{display:inline-flex;align-items:center;gap:6px}
+.marcaCor{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.marcaCor.s1{background:var(--grafico-1)}
+.marcaCor.s2{background:var(--grafico-2)}
+
+.gradeGrafico{stroke:var(--linha);stroke-width:1}
+.eixoGrafico{stroke:var(--linha-forte);stroke-width:1}
+.textoEixo{fill:var(--tinta-tenue);font-size:11px;font-family:inherit}
+.textoRotulo{fill:var(--tinta);font-size:12px;font-weight:700;font-family:inherit}
+.guiaGrafico{stroke:var(--tinta-tenue);stroke-width:1;stroke-dasharray:3 3}
+.alvoGrafico{fill:transparent;cursor:crosshair}
+.linhaS1,.linhaS2{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.linhaS1{stroke:var(--grafico-1)}
+.linhaS2{stroke:var(--grafico-2)}
+.pontoS1,.pontoS2{stroke:var(--papel);stroke-width:2}
+.pontoS1,.barraS1{fill:var(--grafico-1)}
+.pontoS2,.barraS2{fill:var(--grafico-2)}
+svg.focado .barraS1:not(.ativa){opacity:.45}
+
+.listaBarras{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.linhaBarra{
+  display:grid;grid-template-columns:minmax(0,11em) 1fr auto;gap:10px;
+  align-items:center;font-size:13px;padding:2px 0;
+}
+.linhaBarra .rot{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tinta)}
+.linhaBarra .trilho{height:14px}
+.linhaBarra .preenche{height:100%;min-width:2px;border-radius:0 4px 4px 0}
+.linhaBarra .preenche.s1{background:var(--grafico-1)}
+.linhaBarra .preenche.s2{background:var(--grafico-2)}
+.linhaBarra .val{
+  min-width:2.5em;text-align:right;font-weight:700;color:var(--tinta);
+  font-variant-numeric:tabular-nums;
+}
+.listaBarras:hover .linhaBarra:not(:hover) .preenche{opacity:.45}
+
+.dicaGrafico{
+  position:fixed;z-index:50;pointer-events:none;max-width:260px;
+  background:var(--papel);color:var(--tinta);border:1px solid var(--linha-forte);
+  border-radius:var(--raio-p);box-shadow:var(--sombra-alta);
+  padding:8px 12px;font-size:12.5px;line-height:1.5;
+}
+.dicaGrafico b{display:block;margin-bottom:2px;color:var(--navy);font-size:12px}
+.dicaGrafico .item{display:flex;align-items:center;gap:8px}
+.dicaGrafico .item .v{margin-left:auto;padding-left:14px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.dadosGrafico{margin-top:12px;font-size:13px}
+.dadosGrafico summary{cursor:pointer;color:var(--azul-escuro);font-weight:700;font-size:12.5px}
+.dadosGrafico table{margin-top:8px}
+
+@media (max-width:520px){
+  .linhaBarra{grid-template-columns:minmax(0,7.5em) 1fr auto}
+}
 
 /* ---------- Lista do acervo na gestao ---------- */
 .listaAdmin{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}

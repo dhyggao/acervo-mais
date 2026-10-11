@@ -13,22 +13,66 @@ const busca = require("../servicos/busca");
 
 const roteador = express.Router();
 
+/* A busca do catalogo roda enquanto o aluno digita, entao "c", "ci", "cie" e
+   "ciencias" chegam como consultas separadas. Uma consulta que continua ou
+   apaga a anterior da mesma pessoa, dentro desta janela, e a mesma busca. */
+const JANELA_DIGITACAO_MS = 30 * 1000;
+const ultimaBusca = new Map();
+
+function quemBusca(req, usuarioId) {
+  if (usuarioId) return "u:" + usuarioId;
+  return "a:" + req.ip + "|" + String(req.get("user-agent") || "").slice(0, 200);
+}
+
+function esquecerBuscasAntigas(agora) {
+  if (ultimaBusca.size < 1000) return;
+  for (const [chave, busca] of ultimaBusca) {
+    if (agora - busca.em > JANELA_DIGITACAO_MS) ultimaBusca.delete(chave);
+  }
+}
+
 /**
  * Grava a consulta no busca_log.
  *
  * RN07: toda busca e registrada, inclusive a que devolve zero. E a materia
  * prima do relatorio que a biblioteca usa para decidir aquisicoes, entao a
  * falha em registrar nunca pode derrubar a resposta ao aluno.
+ *
+ * "Toda busca" conta o que a pessoa quis procurar, nao cada tecla: a digitacao
+ * progressiva, a troca de pagina e a de ordenacao atualizam a linha da busca
+ * em andamento, e fica gravado o termo final.
  */
-async function registrarBusca({ termo, areaId, resultados, usuarioId }) {
+async function registrarBusca({ quem, termo, areaId, resultados, usuarioId }) {
   const limpo = String(termo || "").trim();
   if (!limpo) return;
+  const normalizado = normalizar(limpo).slice(0, 300);
+  const agora = Date.now();
+
   try {
-    await executar(
+    const anterior = ultimaBusca.get(quem);
+    const continua =
+      anterior &&
+      agora - anterior.em <= JANELA_DIGITACAO_MS &&
+      (normalizado.startsWith(anterior.termo) || anterior.termo.startsWith(normalizado));
+
+    if (continua) {
+      await executar(
+        `UPDATE busca_log
+            SET termo = ?, termo_normalizado = ?, area_id = ?, resultados = ?, criado_em = NOW()
+          WHERE id = ?`,
+        [limpo.slice(0, 300), normalizado, areaId, resultados, anterior.id]
+      );
+      ultimaBusca.set(quem, { id: anterior.id, termo: normalizado, em: agora });
+      return;
+    }
+
+    const resultado = await executar(
       `INSERT INTO busca_log (termo, termo_normalizado, area_id, resultados, usuario_id)
        VALUES (?, ?, ?, ?, ?)`,
-      [limpo.slice(0, 300), normalizar(limpo).slice(0, 300), areaId, resultados, usuarioId]
+      [limpo.slice(0, 300), normalizado, areaId, resultados, usuarioId]
     );
+    esquecerBuscasAntigas(agora);
+    ultimaBusca.set(quem, { id: resultado.insertId, termo: normalizado, em: agora });
   } catch (erro) {
     console.error("[busca_log] nao foi possivel registrar a busca:", erro.message);
   }
@@ -79,12 +123,19 @@ roteador.get(
 
     const resultado = await busca.buscar({ q, areaId, cursoId, ordem, pagina, porPagina });
 
-    await registrarBusca({
-      termo: q,
-      areaId,
-      resultados: resultado.total,
-      usuarioId: req.session && req.session.usuarioId ? req.session.usuarioId : null,
-    });
+    /* a consulta da equipe no "Gerenciar acervo" nao e procura de aluno e
+       distorceria o relatorio de demanda */
+    const perfil = req.session && req.session.perfil;
+    if (perfil !== "bibliotecario" && perfil !== "admin") {
+      const usuarioId = req.session && req.session.usuarioId ? req.session.usuarioId : null;
+      await registrarBusca({
+        quem: quemBusca(req, usuarioId),
+        termo: q,
+        areaId,
+        resultados: resultado.total,
+        usuarioId,
+      });
+    }
 
     res.json({
       ...resultado,
