@@ -109,21 +109,31 @@ if ($temEnv) {
         ForEach-Object { $cfg[$matches[1]] = $matches[2].Trim().Trim('"').Trim("'") }
 }
 
-$dump = Get-ChildItem "C:\Program Files\MariaDB*\bin\mariadb-dump.exe","C:\Program Files\MariaDB*\bin\mysqldump.exe" -ErrorAction SilentlyContinue |
-        Select-Object -First 1
+# instalacao anterior a migracao: copiar por cima deixaria o sistema sem banco
+if ($cfg['DB_PORTA'] -eq '3306') {
+    Erro "esta instalacao ainda usa MariaDB (DB_PORTA=3306 no .env), e o sistema agora usa PostgreSQL."
+    Erro "Rode preparar-computador.ps1 nela e depois: npm run migrar-do-mariadb. Nada foi alterado."
+    Read-Host "    Pressione Enter para sair"
+    exit 1
+}
+
+$binarios = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue |
+            Sort-Object { [int]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 $banco = $cfg['DB_NOME']
-if ($dump -and $banco) {
+$env:PGCLIENTENCODING = "UTF8"
+$env:PGOPTIONS = "-c client_min_messages=warning"
+if ($binarios -and $banco) {
     $pastaBackups = Join-Path $destino "backups"
     if (-not (Test-Path $pastaBackups)) { New-Item -ItemType Directory -Force $pastaBackups | Out-Null }
     $saida = Join-Path $pastaBackups ("notebook_antes_da_atualizacao_" + $carimbo + ".sql")
-    $env:MYSQL_PWD = $cfg['DB_SENHA']
-    & $dump.FullName -u $cfg['DB_USUARIO'] --databases $banco --single-transaction --routines --triggers `
-        --default-character-set=utf8mb4 ("--result-file=" + $saida) 2>$null
-    $env:MYSQL_PWD = $null
+    $env:PGPASSWORD = $cfg['DB_SENHA']
+    & (Join-Path $binarios.DirectoryName "pg_dump.exe") -U $cfg['DB_USUARIO'] -h localhost -d $banco `
+        --clean --if-exists --no-owner --exclude-table-data=sessions -f $saida
+    $env:PGPASSWORD = $null
     if (Test-Path $saida) { Ok ("banco atual salvo em backups\" + (Split-Path $saida -Leaf)) }
     else { Aviso "nao consegui salvar o banco atual; siga so se tiver certeza" }
 } else {
-    Aviso "sem mariadb-dump ou sem DB_NOME no .env: o banco atual nao foi copiado"
+    Aviso "sem PostgreSQL ou sem DB_NOME no .env: o banco atual nao foi copiado"
 }
 
 # ---------------------------------------------------------------- 4. copia
@@ -161,10 +171,9 @@ Pop-Location
 # ------------------------------------------------------------------ 6. banco
 Titulo "6 de 6 - Dados do acervo"
 
-$novo = Get-ChildItem (Join-Path $destino "backups\*dados_atuais*.sql") -ErrorAction SilentlyContinue |
+$novo = Get-ChildItem (Join-Path $destino "backups\*pg_dados_atuais*.sql") -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending | Select-Object -First 1
-$cliente = Get-ChildItem "C:\Program Files\MariaDB*\bin\mysql.exe","C:\Program Files\MariaDB*\bin\mariadb.exe" -ErrorAction SilentlyContinue |
-           Select-Object -First 1
+$cliente = $binarios
 
 if ($novo -and $cliente -and $banco) {
     Write-Host "    A copia traz os dados de: " -NoNewline
@@ -173,12 +182,11 @@ if ($novo -and $cliente -and $banco) {
     Write-Host "    (o banco de antes ja foi salvo no passo 3)"
     $restaurar = Read-Host "    Restaurar agora? (s/N)"
     if ($restaurar -match '^[sS]') {
-        $env:MYSQL_PWD = $cfg['DB_SENHA']
-        Get-Content $novo.FullName -Raw -Encoding UTF8 | & $cliente.FullName -u $cfg['DB_USUARIO'] --default-character-set=utf8mb4
+        $env:PGPASSWORD = $cfg['DB_SENHA']
+        & $cliente.FullName -U $cfg['DB_USUARIO'] -h localhost -d $banco -v ON_ERROR_STOP=1 -q -f $novo.FullName
         if ($LASTEXITCODE -eq 0) { Ok "banco restaurado" } else { Erro "falha ao restaurar; o banco antigo continua no arquivo do passo 3" }
-        $resumo = "USE $banco; SELECT CONCAT((SELECT COUNT(*) FROM publicacao),' titulos, ',(SELECT COUNT(*) FROM exemplar),' exemplares, ',(SELECT COUNT(*) FROM usuario),' usuarios') AS r;" |
-                  & $cliente.FullName -u $cfg['DB_USUARIO'] --skip-column-names 2>$null
-        $env:MYSQL_PWD = $null
+        $resumo = & $cliente.FullName -U $cfg['DB_USUARIO'] -h localhost -d $banco -tAc "SELECT (SELECT COUNT(*) FROM publicacao) || ' titulos, ' || (SELECT COUNT(*) FROM exemplar) || ' exemplares, ' || (SELECT COUNT(*) FROM usuario) || ' usuarios'"
+        $env:PGPASSWORD = $null
         if ($resumo) { Ok ("no banco agora: " + ($resumo -join "").Trim()) }
     } else {
         Write-Host "    Pulado. O notebook segue com os dados que ja tinha."

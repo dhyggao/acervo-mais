@@ -1,7 +1,7 @@
 # =============================================================================
 #  Acervo+ : prepara um computador novo para rodar o sistema
 #
-#  Instala Node.js e MariaDB, instala as dependencias do projeto, restaura o
+#  Instala Node.js e PostgreSQL, instala as dependencias do projeto, restaura o
 #  banco a partir do backup e cria o usuario administrador.
 #
 #  COMO USAR
@@ -94,7 +94,15 @@ if (Existe "node") {
 # ---------------------------------------------------------------- 2. banco
 Titulo "2 de 6 - Banco de dados"
 
-$servico = Get-Service -Name '*mariadb*', '*mysql*' -ErrorAction SilentlyContinue |
+# se o .env ja existe, a senha do banco e a dele: pedir outra faria o sistema
+# nao conseguir entrar no banco que acabou de ser instalado
+$senhaTexto = $null
+if (Test-Path "$raiz\.env") {
+    $linhaSenha = Select-String -Path "$raiz\.env" -Pattern "^DB_SENHA=(.*)$"
+    if ($linhaSenha) { $senhaTexto = $linhaSenha.Matches[0].Groups[1].Value.Trim() }
+}
+
+$servico = Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue |
            Select-Object -First 1
 
 if ($servico) {
@@ -104,33 +112,34 @@ if ($servico) {
         Ok "servico iniciado"
     }
 } else {
-    Write-Host "    O MariaDB precisa de uma senha para o usuario root."
-    Write-Host "    Anote a que voce escolher: ela vai no arquivo .env do projeto."
-    $senhaSegura = Read-Host "    Senha do root do banco" -AsSecureString
-    $senhaTexto = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
-        [Runtime.InteropServices.Marshal]::SecureStringToBSTR($senhaSegura))
+    if (-not $senhaTexto) {
+        Write-Host "    O PostgreSQL precisa de uma senha para o usuario postgres."
+        Write-Host "    Use so letras e numeros. Ela fica guardada no arquivo .env do projeto."
+        $senhaSegura = Read-Host "    Senha do usuario postgres" -AsSecureString
+        $senhaTexto = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+            [Runtime.InteropServices.Marshal]::SecureStringToBSTR($senhaSegura))
+    }
 
-    Write-Host "    instalando MariaDB, aguarde..."
-    winget install --id MariaDB.Server --source winget --exact --silent `
+    Write-Host "    instalando PostgreSQL 17, aguarde alguns minutos..."
+    winget install --id PostgreSQL.PostgreSQL.17 --source winget --exact --silent `
         --accept-package-agreements --accept-source-agreements `
-        --custom "PASSWORD=$senhaTexto SERVICENAME=MariaDB"
+        --custom "--superpassword $senhaTexto --serverport 5432"
     Start-Sleep -Seconds 10
-    $servico = Get-Service -Name '*mariadb*' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($servico) { Ok "MariaDB instalado" }
+    $servico = Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($servico) { Ok "PostgreSQL instalado" }
     else {
-        Erro "A instalacao do MariaDB nao concluiu. Instale manualmente por"
-        Erro "https://mariadb.org/download/ e rode este script de novo."
+        Erro "A instalacao do PostgreSQL nao concluiu. Instale manualmente por"
+        Erro "https://www.postgresql.org/download/windows/ e rode este script de novo."
         Read-Host "Pressione Enter para sair"
         exit 1
     }
 }
 
-# localiza o cliente de linha de comando
-$cliente = Get-ChildItem "C:\Program Files\MariaDB*\bin\mysql.exe",
-                         "C:\Program Files\MySQL\*\bin\mysql.exe" `
-           -ErrorAction SilentlyContinue | Select-Object -First 1
+# localiza o cliente de linha de comando, na versao mais nova instalada
+$cliente = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue |
+           Sort-Object { [int]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 if (-not $cliente) {
-    Erro "Nao encontrei o mysql.exe. Confira a instalacao do banco."
+    Erro "Nao encontrei o psql.exe. Confira a instalacao do banco."
     Read-Host "Pressione Enter para sair"
     exit 1
 }
@@ -141,37 +150,38 @@ Titulo "3 de 6 - Configuracao (.env)"
 
 if (Test-Path "$raiz\.env") {
     Ok ".env ja existe, mantido como esta"
-    $linhaSenha = Select-String -Path "$raiz\.env" -Pattern "^DB_SENHA=(.*)$"
-    $senhaBanco = if ($linhaSenha) { $linhaSenha.Matches[0].Groups[1].Value } else { "" }
+    $senhaBanco = $senhaTexto
 } else {
     if (-not $senhaTexto) {
-        $s = Read-Host "    Senha do root do banco" -AsSecureString
+        $s = Read-Host "    Senha do usuario postgres" -AsSecureString
         $senhaTexto = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
             [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
     }
     $senhaBanco = $senhaTexto
 
-    $segredo = -join ((1..48) | ForEach-Object {
-        [char[]]"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" | Get-Random
-    })
+    $letras = [char[]]"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    $segredo = -join (1..48 | ForEach-Object { $letras | Get-Random })
+    # senha do admin propria de cada instalacao: uma senha fixa aqui valeria em
+    # toda copia do sistema, para quem lesse este arquivo
+    $senhaAdmin = -join (1..16 | ForEach-Object { $letras | Get-Random })
 
     @"
 PORTA=3000
 NODE_ENV=development
 DB_HOST=localhost
-DB_PORTA=3306
-DB_USUARIO=root
+DB_PORTA=5432
+DB_USUARIO=postgres
 DB_SENHA=$senhaBanco
 DB_NOME=acervo_mais
 SESSAO_SEGREDO=$segredo
 SESSAO_HORAS=12
 ADMIN_NOME=Administrador
 ADMIN_EMAIL=admin@ciesa.br
-ADMIN_SENHA=biblioteca2026
+ADMIN_SENHA=$senhaAdmin
 UPLOAD_MAX_MB=25
 URL_PUBLICA=
 "@ | Set-Content "$raiz\.env" -Encoding utf8
-    Ok ".env criado com um segredo de sessao gerado na hora"
+    Ok ".env criado com segredo de sessao e senha de admin gerados na hora"
 }
 
 # ---------------------------------------------------------------- 4. pacotes
@@ -193,32 +203,49 @@ if (Test-Path "$raiz\node_modules") {
 # ---------------------------------------------------------------- 5. banco
 Titulo "5 de 6 - Restaurando o acervo"
 
-$env:MYSQL_PWD = $senhaBanco
-# o backup do banco fica fora do GitHub, porque tem dados pessoais: ele viaja
-# na pasta backups, levada por pendrive. Vale o mais recente com os dados atuais.
-$backup = Get-ChildItem "$raiz\backups\*dados_atuais*.sql" -ErrorAction SilentlyContinue |
-          Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
-if (-not $backup) { $backup = "$raiz\sql\99_backup_completo.sql" }
+$env:PGPASSWORD = $senhaBanco
+$env:PGCLIENTENCODING = "UTF8"
+$env:PGOPTIONS = "-c client_min_messages=warning"
 
-if (Test-Path $backup) {
+function Psql {
+    & $cliente.FullName -U postgres -h localhost @args
+}
+
+$existe = Psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'acervo_mais'"
+if ($LASTEXITCODE -ne 0) {
+    Erro "nao consegui entrar no banco. Confira se DB_SENHA no .env e a senha do postgres."
+    $env:PGPASSWORD = $null
+    Read-Host "Pressione Enter para sair"
+    exit 1
+}
+if (-not $existe) {
+    Psql -d postgres -c "CREATE DATABASE acervo_mais ENCODING 'UTF8' TEMPLATE template0" | Out-Null
+    Ok "banco acervo_mais criado"
+}
+
+# o backup do banco fica fora do GitHub, porque tem dados pessoais: ele viaja
+# na pasta backups, levada por pendrive. Vale o mais recente feito em PostgreSQL;
+# os .sql antigos, de MariaDB, nao entram neste banco.
+$backup = Get-ChildItem "$raiz\backups\*pg_dados_atuais*.sql" -ErrorAction SilentlyContinue |
+          Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+
+if ($backup) {
     Write-Host ("    restaurando " + (Split-Path $backup -Leaf) + ", com o acervo completo...")
-    Get-Content $backup -Raw -Encoding UTF8 | & $cliente.FullName -u root --default-character-set=utf8mb4
+    Psql -d acervo_mais -v ON_ERROR_STOP=1 -q -f $backup
     if ($LASTEXITCODE -eq 0) { Ok "banco restaurado a partir do backup" }
-    else { Erro "falha ao restaurar. Confira se a senha do root esta correta no .env." }
+    else { Erro "falha ao restaurar. Leia a mensagem acima." }
 } else {
     Aviso "backup nao encontrado; criando o banco vazio pelos scripts"
     foreach ($f in @("01_schema.sql", "02_seed.sql", "04_seed_cursos.sql")) {
-        if (Test-Path "$raiz\sql\$f") {
-            Get-Content "$raiz\sql\$f" -Raw -Encoding UTF8 | & $cliente.FullName -u root --default-character-set=utf8mb4
-        }
+        Psql -d acervo_mais -v ON_ERROR_STOP=1 -q -f "$raiz\sql\$f"
     }
     Aviso "banco criado SEM o acervo. Importe os PDFs pela tela de gestao."
 }
 
-$conta = "USE acervo_mais; SELECT CONCAT((SELECT COUNT(*) FROM publicacao),' titulos, ',(SELECT COUNT(*) FROM exemplar),' exemplares') AS resumo;" |
-         & $cliente.FullName -u root --default-character-set=utf8mb4 --skip-column-names 2>$null
+$conta = Psql -d acervo_mais -tAc "SELECT (SELECT COUNT(*) FROM publicacao) || ' titulos, ' || (SELECT COUNT(*) FROM exemplar) || ' exemplares'"
 if ($conta) { Ok ("acervo no banco: " + ($conta -join "").Trim()) }
-$env:MYSQL_PWD = $null
+$env:PGPASSWORD = $null
+$env:PGOPTIONS = $null
 
 # ---------------------------------------------------------------- 6. admin
 Titulo "6 de 6 - Usuario administrador"

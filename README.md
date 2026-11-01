@@ -13,13 +13,14 @@ carregadas dos 33 relatórios em PDF emitidos pela própria biblioteca.
 
 ## Como subir
 
-Precisa de Node 20 ou superior e de um servidor MySQL 8 ou MariaDB 10.5+.
+Precisa de Node 20 ou superior e de um servidor PostgreSQL 14 ou superior.
 
 ```bash
 npm install
-mysql -u root -p < sql/01_schema.sql
-mysql -u root -p < sql/02_seed.sql
-mysql -u root -p < sql/04_seed_cursos.sql
+createdb -U postgres -E UTF8 -T template0 acervo_mais
+psql -U postgres -d acervo_mais -f sql/01_schema.sql
+psql -U postgres -d acervo_mais -f sql/02_seed.sql
+psql -U postgres -d acervo_mais -f sql/04_seed_cursos.sql
 cp .env.example .env      # preencha DB_USUARIO, DB_SENHA e SESSAO_SEGREDO
 npm start
 ```
@@ -33,7 +34,7 @@ e abre o navegador. Deixe a janela preta aberta enquanto estiver usando o site:
 fechá-la desliga o catálogo.
 
 O servidor **não sobe sozinho quando o computador liga**. Depois de reiniciar a
-máquina, o banco volta sozinho, porque MariaDB é serviço do Windows, mas o Node
+máquina, o banco volta sozinho, porque o PostgreSQL é serviço do Windows, mas o Node
 precisa ser iniciado de novo. Se a tela der erro de conexão, quase sempre é isso.
 
 O sistema é **local**: `localhost` é um endereço que só existe dentro da máquina
@@ -45,7 +46,7 @@ estáticos e aqui há Node e banco de dados.
 
 Para rodar em outra máquina, por exemplo o notebook da apresentação, veja
 `LEVAR-PARA-O-NOTEBOOK.md`. O script `preparar-computador.ps1` instala Node e
-MariaDB, instala as dependências, restaura o banco a partir do backup mais
+PostgreSQL, instala as dependências, restaura o banco a partir do backup mais
 recente em `backups/` e cria o administrador. A pasta `backups/` não vai para o
 GitHub, porque a cópia do banco tem dados pessoais: ela viaja por pendrive.
 
@@ -116,14 +117,16 @@ sem tocar em programa, e a tela avisa que o agrupamento é uma proposta.
 
 ## Migração de bancos que já existem
 
-Quem já tinha o banco antes das reservas roda, uma vez:
+O sistema nasceu em MariaDB e hoje roda em PostgreSQL. Quem ainda tem o banco
+antigo cria o banco novo com os comandos de "Como subir", aponta o `.env` para
+ele e roda, uma vez:
 
 ```bash
-mysql -u root -p < sql/03_reservas_e_cursos.sql
-mysql -u root -p < sql/04_seed_cursos.sql
+npm run migrar-do-mariadb
 ```
 
-Instalações novas não precisam: o `01_schema.sql` já cria tudo.
+O comando copia as tabelas mantendo os ids e confere as contagens. Ele esvazia o
+banco de destino antes de copiar. Instalações novas não precisam dele.
 
 ## Perfis e permissões
 
