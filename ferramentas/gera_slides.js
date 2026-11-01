@@ -95,14 +95,14 @@ function cartaoNumero(slide, x, y, w, valor, rotulo) {
   });
 }
 
-function itens(slide, lista, x, y, w, tamanho = 15) {
+function itens(slide, lista, x, y, w, tamanho = 15, altura = 3.4) {
   slide.addText(
     lista.map((t, i) => ({
       text: t,
       options: { bullet: true, breakLine: i !== lista.length - 1 },
     })),
     {
-      x, y, w, h: 3.4, isTextBox: true, margin: 0,
+      x, y, w, h: altura, isTextBox: true, margin: 0, valign: "top",
       fontFace: SANS, fontSize: tamanho, color: TINTA,
       lineSpacingMultiple: 1.2, paraSpaceAfter: 8,
     }
@@ -121,6 +121,39 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
       fontFace: SANS, fontSize: 10, color: MUDO, align: "center", italic: true,
     });
   }
+}
+
+/** Tabela padrao dos slides tecnicos: cabecalho em gelo, primeira coluna em negrito. */
+function tabela(slide, cabecalho, linhas, x, y, colW, tamanho = 12, altLinha = 0.4) {
+  const cab = cabecalho.map((t) => ({
+    text: t, options: { bold: true, color: NAVY, fill: { color: GELO } },
+  }));
+  const corpo = linhas.map((l) =>
+    l.map((t, i) => ({ text: t, options: i === 0 ? { bold: true, color: NAVY } : {} }))
+  );
+  slide.addTable([cab, ...corpo], {
+    x, y, w: colW.reduce((a, b) => a + b, 0), colW,
+    fontFace: SANS, fontSize: tamanho, color: TINTA,
+    border: { type: "solid", color: LINHA, pt: 1 },
+    rowH: altLinha, valign: "middle",
+  });
+}
+
+/** Cartao com titulo e texto, usado nos slides de conceito. */
+function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
+  slide.addShape(pres.ShapeType.roundRect, {
+    x, y, w, h, rectRadius: 0.12,
+    fill: { color: destaque ? NAVY : GELO }, line: { color: destaque ? NAVY : LINHA, width: 1 },
+  });
+  slide.addText(titulo, {
+    x: x + 0.3, y: y + 0.2, w: w - 0.6, h: 0.45, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 18, bold: true, color: destaque ? BRANCO : NAVY,
+  });
+  slide.addText(corpo, {
+    x: x + 0.3, y: y + 0.75, w: w - 0.6, h: h - 0.95, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 13, color: destaque ? "C6CFF0" : TINTA,
+    lineSpacingMultiple: 1.2, valign: "top",
+  });
 }
 
 /* ==================================================== 1. capa */
@@ -518,6 +551,209 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
   s.addNotes("Cada uma dessas decisões veio de conferir a documentação contra os arquivos reais.");
 }
 
+/* ==================================================== front-end e back-end */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Front-end e back-end", "Quem faz o quê, e onde cada parte mora no projeto");
+
+  cartao(s, 0.7, 1.9, 5.9, 3.7, "Front-end: a parte que o aluno vê",
+    "É a tela: botões, cores, campo de busca.\n" +
+    "Roda no navegador, no celular ou no computador de quem usa.\n" +
+    "Feito com HTML (estrutura), CSS (visual) e JavaScript (ação).\n" +
+    "No projeto: pasta publico/.\n" +
+    "Como num restaurante: é o salão, com o cardápio e a mesa.");
+  cartao(s, 6.75, 1.9, 5.9, 3.7, "Back-end: a parte que o aluno não vê",
+    "É o programa que pensa: faz a busca, confere a senha, grava a reserva.\n" +
+    "Roda no servidor, feito em Node.js.\n" +
+    "É o único que conversa com o banco de dados.\n" +
+    "No projeto: pasta src/.\n" +
+    "Como num restaurante: é a cozinha.", true);
+
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 0.7, y: 5.8, w: 11.95, h: 1.05, rectRadius: 0.1,
+    fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
+  });
+  s.addText("API é o garçom: leva o pedido do salão até a cozinha e traz a resposta, escrita em JSON.\nBanco de dados é a despensa: onde tudo fica guardado.", {
+    x: 1.0, y: 5.9, w: 11.4, h: 0.85, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 15, bold: true, color: "1F6E30", valign: "middle",
+    lineSpacingMultiple: 1.2,
+  });
+  s.addNotes("Se perguntarem por que separar: o front-end pode mudar de aparência sem mexer nas regras, e as regras ficam num lugar só, protegidas. O aluno nunca tem acesso direto ao banco.");
+}
+
+/* ==================================================== caminho de uma busca */
+{
+  const s = novoSlide();
+  tituloSecao(s, "O caminho de uma busca", "O que acontece entre o clique do aluno e a lista na tela");
+
+  const passos = [
+    { n: "1", t: "Front-end", d: "O aluno digita “chaui” e clica em Buscar.", x: 0.7 },
+    { n: "2", t: "API", d: "O navegador envia o pedido GET /api/publicacoes?q=chaui.", x: 3.8 },
+    { n: "3", t: "Back-end e banco", d: "O servidor consulta o MariaDB, monta a lista e registra a busca.", x: 6.9 },
+    { n: "4", t: "Front-end", d: "A resposta volta em JSON e a tela desenha os cartões dos livros.", x: 10.0 },
+  ];
+  passos.forEach((p) => {
+    s.addShape(pres.ShapeType.roundRect, {
+      x: p.x, y: 2.3, w: 2.65, h: 3.0, rectRadius: 0.12,
+      fill: { color: GELO }, line: { color: LINHA, width: 1 },
+    });
+    s.addShape(pres.ShapeType.ellipse, {
+      x: p.x + 0.25, y: 2.55, w: 0.5, h: 0.5, fill: { color: VERDE }, line: { color: VERDE, width: 0 },
+    });
+    s.addText(p.n, {
+      x: p.x + 0.25, y: 2.6, w: 0.5, h: 0.4, isTextBox: true, margin: 0,
+      fontFace: SANS, fontSize: 16, bold: true, color: BRANCO, align: "center",
+    });
+    s.addText(p.t, {
+      x: p.x + 0.25, y: 3.2, w: 2.2, h: 0.4, isTextBox: true, margin: 0,
+      fontFace: SANS, fontSize: 16, bold: true, color: NAVY,
+    });
+    s.addText(p.d, {
+      x: p.x + 0.25, y: 3.7, w: 2.2, h: 1.4, isTextBox: true, margin: 0, valign: "top",
+      fontFace: SANS, fontSize: 13, color: TINTA, lineSpacingMultiple: 1.2,
+    });
+  });
+  [3.4, 6.5, 9.6].forEach((x) => {
+    s.addShape(pres.ShapeType.line, {
+      x, y: 3.8, w: 0.35, h: 0,
+      line: { color: VERDE, width: 2.5, endArrowType: "triangle" },
+    });
+  });
+
+  s.addText("Tudo isso leva uma fração de segundo. O aluno só percebe a tela mudando.", {
+    x: 0.7, y: 5.75, w: 11.95, h: 0.5, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 14, color: MUDO, italic: true, align: "center",
+  });
+  s.addNotes("Serve para qualquer ação do sistema: reservar, entrar, importar. Sempre é o front-end pedindo, a API levando, o back-end decidindo e o banco guardando.");
+}
+
+/* ==================================================== API e JSON */
+{
+  const s = novoSlide();
+  tituloSecao(s, "O que é a API e o que é JSON", "Respostas reais do Acervo+, copiadas do sistema em funcionamento");
+
+  marcador(s, 0.7, 1.95);
+  s.addText("API", {
+    x: 1.05, y: 1.82, w: 5, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "Conjunto de endereços que o servidor oferece para o front-end pedir dados.",
+    "Estilo REST: o verbo diz a ação. GET lê, POST cria, PATCH altera, DELETE apaga.",
+    "Exemplo: GET /api/publicacoes?q=chaui devolve a lista de títulos da busca.",
+  ], 0.7, 2.35, 5.3, 13, 1.9);
+
+  marcador(s, 0.7, 4.55);
+  s.addText("JSON", {
+    x: 1.05, y: 4.42, w: 5, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "Formato de texto com pares chave e valor, legível por pessoas e por qualquer linguagem.",
+    "É o que viaja entre servidor e navegador. O banco guarda em tabelas, não em JSON.",
+  ], 0.7, 4.95, 5.3, 13, 1.7);
+
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 6.3, y: 1.85, w: 6.35, h: 4.85, rectRadius: 0.1,
+    fill: { color: NAVY_FUNDO }, line: { color: NAVY_FUNDO, width: 0 },
+  });
+  s.addText(
+    [
+      { text: "GET /api/estatisticas", options: { color: VERDE, bold: true, breakLine: true } },
+      { text: '{ "publicacoes": 3815,', options: { color: BRANCO, breakLine: true } },
+      { text: '  "exemplares": 12240,', options: { color: BRANCO, breakLine: true } },
+      { text: '  "areas": 32, ... }', options: { color: BRANCO, breakLine: true } },
+      { text: " ", options: { breakLine: true } },
+      { text: "GET /api/publicacoes?q=chaui", options: { color: VERDE, bold: true, breakLine: true } },
+      { text: '{ "itens": [ {', options: { color: BRANCO, breakLine: true } },
+      { text: '    "id": 19,', options: { color: BRANCO, breakLine: true } },
+      { text: '    "titulo": "CONVITE À FILOSOFIA",', options: { color: BRANCO, breakLine: true } },
+      { text: '    "autor": "CHAUI, MARILENA",', options: { color: BRANCO, breakLine: true } },
+      { text: '    "ano": "2003", "edicao": "13ª",', options: { color: BRANCO, breakLine: true } },
+      { text: '    "area": "FILOSOFIA",', options: { color: BRANCO, breakLine: true } },
+      { text: '    "exemplares": 3', options: { color: BRANCO, breakLine: true } },
+      { text: "  }, ... ] }", options: { color: BRANCO, breakLine: true } },
+      { text: " ", options: { breakLine: true } },
+      { text: "(alguns campos foram omitidos para caber no slide)", options: { color: "8E9BC8", italic: true } },
+    ],
+    {
+      x: 6.6, y: 2.1, w: 5.8, h: 4.4, isTextBox: true, margin: 0,
+      fontFace: "Consolas", fontSize: 13, valign: "top", lineSpacingMultiple: 1.1,
+    }
+  );
+  s.addNotes("Onde as APIs ficam salvas: no código, em src/rotas/, um arquivo por assunto (publicacoes.js, auth.js, reservas.js...). Elas não são um arquivo JSON parado; são funções do Node que, a cada pedido, consultam o MariaDB e montam a resposta em JSON. Os dados mesmos ficam no banco.");
+}
+
+/* ==================================================== rotas da API */
+{
+  const s = novoSlide();
+  tituloSecao(s, "As rotas da API", "27 rotas em 8 arquivos, todas sob o prefixo /api. O bloqueio é feito no servidor");
+
+  tabela(s, ["Assunto", "Rotas", "Quem acessa"], [
+    ["Consulta", "GET publicacoes, publicacoes/:id, areas, areas/:id/qr.svg, estatisticas, cursos", "Qualquer pessoa"],
+    ["Conta", "POST auth/registrar, auth/login · GET auth/eu · POST auth/logout", "Público, exceto sair (exige sessão)"],
+    ["Interesses", "GET, POST interesses · DELETE interesses/:id", "Aluno logado"],
+    ["Reservas", "POST, GET reservas · DELETE reservas/:id", "Aluno logado"],
+    ["Fila de retirada", "GET reservas/fila · PATCH reservas/:id", "Bibliotecário ou admin"],
+    ["Importação", "POST, GET importacoes · GET importacoes/:id", "Bibliotecário ou admin"],
+    ["Relatórios", "GET relatorios/resumo, mais-buscados, buscas-sem-resultado, interesses", "Bibliotecário ou admin"],
+    ["Usuários", "GET usuarios · PATCH usuarios/:id", "Bibliotecário lista; só o admin altera"],
+  ], 0.7, 1.95, [2.0, 6.6, 3.35], 12, 0.47);
+
+  s.addText("Além dessas, GET /api/saude confirma que o servidor e o banco estão de pé. Erro 401 significa “entre na conta”; 403 significa “sua conta não pode fazer isto”.", {
+    x: 0.7, y: 6.55, w: 11.95, h: 0.55, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 12, color: MUDO, italic: true,
+  });
+  s.addNotes("Os arquivos ficam em src/rotas. A regra de acesso está em src/middleware/permissao.js: exigirLogin, exigirAluno e exigirBiblioteca. Esconder um botão na tela não protege nada; por isso a checagem é feita no servidor, em cada rota.");
+}
+
+/* ==================================================== tecnologias */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Tecnologias usadas", "O que cada peça faz e por que está no projeto");
+
+  tabela(s, ["Tecnologia", "Versão", "Para que serve"], [
+    ["Node.js", "20 ou mais (aqui, 24)", "Executa o JavaScript no servidor, fora do navegador"],
+    ["Express", "4.22", "Cria as rotas /api e entrega os arquivos da pasta publico/"],
+    ["MariaDB / MySQL", "MySQL 8 ou MariaDB 10.5+", "Banco relacional: acervo, usuários, reservas e registros de busca"],
+    ["mysql2", "3.24", "Conecta o Node ao banco, com consultas parametrizadas"],
+    ["express-session", "1.18", "Sessão de login, guardada na tabela sessions do banco"],
+    ["bcrypt", "5.1", "Transforma a senha em hash; a senha em texto nunca é gravada"],
+    ["pdf-parse e csv-parse", "1.1 e 5.5", "Leem os 33 relatórios em PDF e listas em CSV"],
+    ["multer", "1.4", "Recebe o arquivo enviado pela tela de importação"],
+    ["qrcode", "1.5", "Gera o QR Code de cada área em SVG"],
+  ], 0.7, 1.9, [2.6, 2.7, 6.65], 12, 0.5);
+  s.addNotes("Front-end sem biblioteca nenhuma: HTML, CSS e JavaScript puro. As versões são as declaradas no package.json; a do Node é a instalada neste computador.");
+}
+
+/* ==================================================== banco */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Banco de dados", "12 tabelas, todas em utf8mb4 para guardar acentos sem perda");
+
+  tabela(s, ["Tabela", "O que guarda"], [
+    ["area", "As 32 áreas do conhecimento, com a cor de cada uma"],
+    ["publicacao", "Cada título: autor, ano, edição, área"],
+    ["exemplar", "Cada cópia física, identificada pelo tombo"],
+    ["usuario", "Alunos e equipe, com perfil aluno, bibliotecário ou admin"],
+    ["reserva", "Pedidos com protocolo, como R260919-001"],
+    ["interesse", "Publicações que o aluno marcou"],
+  ], 0.7, 1.95, [2.0, 4.0], 12, 0.5);
+  tabela(s, ["Tabela", "O que guarda"], [
+    ["busca_log", "Toda busca feita, inclusive as sem resultado"],
+    ["importacao", "Cada arquivo lido: área, data e contagens"],
+    ["curso e curso_area", "Cursos e as áreas ligadas a eles"],
+    ["circulacao", "Empréstimos: existe, mas está vazia"],
+    ["sessions", "As sessões de login ativas"],
+  ], 6.95, 1.95, [2.1, 3.6], 12, 0.5);
+
+  s.addText("Scripts em sql/: 01_schema cria as tabelas, 02_seed e 04_seed_cursos trazem dados iniciais, 03 acrescenta reservas e cursos. Os dados do acervo entram pela importação dos PDFs.", {
+    x: 0.7, y: 6.0, w: 11.95, h: 0.7, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, lineSpacingMultiple: 1.15,
+  });
+  s.addNotes("A tabela circulacao existe para o dia em que a biblioteca fornecer o relatório de empréstimos; hoje está vazia, por isso o sistema não afirma disponibilidade.");
+}
+
 /* ==================================================== 15. arquitetura */
 {
   const s = novoSlide();
@@ -598,6 +834,40 @@ function tela(slide, nome, x, y, maxL, maxA, legenda) {
     "Hospedar em endereço público, o que dá destino aos QR Codes.",
   ], 7.25, 2.85, 5.05, 13);
   s.addNotes("Separar o que é gap de código do que é gap de dado foi o que permitiu priorizar.");
+}
+
+/* ==================================================== perguntas: seguranca */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Se perguntarem: segurança", "Respostas curtas, todas conferidas no código");
+
+  tabela(s, ["Pergunta", "Resposta"], [
+    ["Como a senha é guardada?", "Só o hash bcrypt vai ao banco. Nem a equipe consegue ler a senha."],
+    ["E injeção de SQL?", "Toda consulta usa parâmetros; nenhuma é montada juntando texto do usuário."],
+    ["Como o login se mantém?", "Cookie de sessão httpOnly e sameSite=lax, com o registro no banco. Dura 12 horas."],
+    ["E tentativas de adivinhar a senha?", "Limite de cinco tentativas por identificador."],
+    ["O aluno acessa área da equipe?", "Não. O servidor confere o perfil em cada rota, não só a tela."],
+    ["E o CPF?", "É mascarado na fila de retirada. Os relatórios são agregados e não identificam o aluno."],
+    ["Onde ficam senha do banco e segredo?", "No arquivo .env, fora do Git e fora do código."],
+  ], 0.7, 1.9, [3.7, 8.25], 12.5, 0.6);
+  s.addNotes("Ao publicar na internet, é obrigatório usar HTTPS. O cookie já muda para secure quando NODE_ENV=production.");
+}
+
+/* ==================================================== perguntas: projeto */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Se perguntarem: o projeto", "Respostas curtas sobre dados, limites e futuro");
+
+  tabela(s, ["Pergunta", "Resposta"], [
+    ["De onde vêm os dados?", "De 33 relatórios em PDF emitidos pela biblioteca, entre 25/07/2025 e 02/03/2026."],
+    ["Por que 15.405 linhas e 12.240 exemplares?", "Os relatórios repetem linhas de exemplar. Contando tombos distintos, sobram 12.240."],
+    ["Mostra se o livro está disponível?", "Não. Os relatórios não trazem empréstimo. A reserva registra a intenção."],
+    ["Está na internet?", "Ainda não. Roda no computador local; para os QR Codes funcionarem, precisa de endereço público."],
+    ["Funciona no celular?", "Sim, em celular, tablet e computador, com oito temas de cor."],
+    ["O que falta?", "Situação de empréstimo, bibliografia por curso e nove áreas ainda não recebidas."],
+    ["Quem pediu isso?", "A bibliotecária Mara Bacury, em entrevista: saber o que os alunos procuram."],
+  ], 0.7, 1.9, [3.7, 8.25], 12.5, 0.6);
+  s.addNotes("Se a pergunta fugir dessa lista, o manual técnico Acervo-Mais-Documentacao.docx e o artigo têm o detalhe.");
 }
 
 /* ==================================================== 17. fechamento */
