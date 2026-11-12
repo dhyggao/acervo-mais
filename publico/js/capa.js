@@ -63,8 +63,16 @@ const Capa = (function () {
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
 
+  /* codigos que tem foto em publico/capas, perguntados uma vez por pagina.
+     Se a consulta falhar, todas ficam com a capa gerada. */
+  const comFoto = fetch("/api/capas")
+    .then((r) => (r.ok ? r.json() : []))
+    .then((codigos) => new Set(codigos.map(String)))
+    .catch(() => new Set());
+
   /**
-   * Devolve o <img> pronto, com a capa gerada como reserva.
+   * Devolve o <img> pronto. Nasce com a capa gerada e troca pela foto so
+   * quando ela existe, sem pedir ao servidor arquivo que nao esta la.
    */
   function montar(item) {
     const img = document.createElement("img");
@@ -72,11 +80,15 @@ const Capa = (function () {
     img.loading = "lazy";
     img.alt = "Capa de " + (item.titulo || "publicação sem título");
     const reserva = gerar(item);
-    img.onerror = function () {
-      img.onerror = null;
-      img.src = reserva;
-    };
-    img.src = "capas/" + encodeURIComponent(item.cod_publicacao) + ".jpg";
+    img.src = reserva;
+    comFoto.then((codigos) => {
+      if (!codigos.has(String(item.cod_publicacao))) return;
+      img.onerror = function () {
+        img.onerror = null;
+        img.src = reserva;
+      };
+      img.src = "capas/" + encodeURIComponent(item.cod_publicacao) + ".jpg";
+    });
     return img;
   }
 

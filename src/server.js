@@ -13,6 +13,7 @@
 require("dotenv").config();
 const path = require("node:path");
 const express = require("express");
+const compression = require("compression");
 
 const { naoEncontrado, tratarErros } = require("./middleware/erros");
 const { criarSessao } = require("./middleware/sessao");
@@ -30,6 +31,11 @@ const app = express();
 const PORTA = Number(process.env.PORTA || 3000);
 
 app.disable("x-powered-by");
+
+/* compacta as respostas: o CSS cai de 46 KB para 11 KB, o que decide se a
+   pagina carrega inteira num celular em rede movel ou atras de um tunel */
+app.use(compression());
+
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 

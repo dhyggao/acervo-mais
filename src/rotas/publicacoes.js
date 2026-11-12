@@ -4,6 +4,8 @@
  * Rotas publicas de consulta. Nenhuma delas exige login (RN09).
  */
 
+const fs = require("node:fs/promises");
+const path = require("node:path");
 const express = require("express");
 const QRCode = require("qrcode");
 const { rota, ErroDeUso } = require("../middleware/erros");
@@ -226,6 +228,34 @@ roteador.get(
       res.setHeader("Content-Disposition", `attachment; filename="qr-${arquivo}.svg"`);
     }
     res.send(svg);
+  })
+);
+
+/**
+ * GET /api/capas
+ *
+ * Codigos das publicacoes que tem foto em publico/capas. A interface pergunta
+ * uma vez e so pede a foto das que existem: sem isso, cada ficha da lista
+ * dispara um pedido que volta 404, e numa rede lenta sao vinte viagens
+ * perdidas a cada busca. A leitura da pasta vale por um minuto, para que uma
+ * capa nova apareca sem reiniciar o servidor.
+ */
+const PASTA_CAPAS = path.join(__dirname, "..", "..", "publico", "capas");
+const VALIDADE_CAPAS_MS = 60 * 1000;
+let capasLidas = { em: 0, codigos: [] };
+
+roteador.get(
+  "/capas",
+  rota(async (req, res) => {
+    if (Date.now() - capasLidas.em > VALIDADE_CAPAS_MS) {
+      const arquivos = await fs.readdir(PASTA_CAPAS).catch(() => []);
+      capasLidas = {
+        em: Date.now(),
+        codigos: arquivos.filter((a) => a.endsWith(".jpg")).map((a) => a.slice(0, -4)),
+      };
+    }
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.json(capasLidas.codigos);
   })
 );
 
