@@ -33,6 +33,14 @@ Node, confere o `.env`, instala as dependências na primeira vez, sobe o servido
 e abre o navegador. Deixe a janela preta aberta enquanto estiver usando o site:
 fechá-la desliga o catálogo.
 
+**Para outras pessoas testarem pelo celular:** dê um duplo clique em
+`compartilhar.bat`. Ele liga o servidor se precisar, abre um link público por um
+túnel gratuito (Cloudflare e, se ela não responder, localhost.run), deixa o link
+copiado para colar no WhatsApp e mostra um QR code. Enquanto a janela estiver
+aberta, o notebook não dorme. O link muda a cada vez que o script abre, e o do
+localhost.run pode mudar sozinho: o novo aparece na mesma janela. Para um endereço
+fixo, o caminho é hospedar o sistema.
+
 O servidor **não sobe sozinho quando o computador liga**. Depois de reiniciar a
 máquina, o banco volta sozinho, porque o PostgreSQL é serviço do Windows, mas o Node
 precisa ser iniciado de novo. Se a tela der erro de conexão, quase sempre é isso.
