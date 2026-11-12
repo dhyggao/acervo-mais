@@ -37,10 +37,11 @@ O Windows 10 e 11 já vêm com o Edge, então o navegador está resolvido.
    copie a pasta `backups` por pendrive para dentro da pasta do projeto no
    notebook antes do passo 2. Pelo pendrive ou OneDrive, ela já vai junto.
 
-2. No notebook, abra a pasta, clique com o botão direito em
-   **`preparar-computador.ps1`** e escolha **Executar com o PowerShell**.
+2. No notebook, abra a pasta e dê dois cliques em **`INSTALAR.bat`**. Ele abre o
+   `preparar-computador.ps1` já como administrador; quando o Windows perguntar se
+   permite alterações, clique em **Sim**.
 
-   Se o Windows bloquear, abra o PowerShell **como administrador**, vá até a
+   Se o `INSTALAR.bat` não abrir, abra o PowerShell **como administrador**, vá até a
    pasta e rode:
 
    ```powershell
@@ -50,9 +51,13 @@ O Windows 10 e 11 já vêm com o Edge, então o navegador está resolvido.
 
 3. O script instala o Node, instala o PostgreSQL, usando a senha que estiver no
    `.env` ou perguntando uma nova, instala as dependências, **restaura o banco completo a partir do backup** e
-   cria o usuário administrador.
+   cria o usuário administrador. Por último, instala o `cloudflared` e põe dois
+   atalhos na área de trabalho. A senha do administrador aparece em amarelo no
+   final: anote.
 
-4. Ao terminar, use o atalho **`iniciar.bat`** e abra <http://localhost:3000>.
+4. Ao terminar, use o atalho **Acervo+ - abrir sistema** e abra
+   <http://localhost:3000>. Para outras pessoas testarem pelo celular, use o atalho
+   **Acervo+ - compartilhar link**.
 
 O backup fica em `backups/`, e o script usa o mais recente com os dados atuais,
 com `pg_dados_atuais` no nome. Ele traz os 3.815 títulos

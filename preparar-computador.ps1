@@ -71,7 +71,7 @@ if (-not (Test-Path "$raiz\package.json")) {
 Ok "pasta do projeto encontrada"
 
 # ---------------------------------------------------------------- 1. Node.js
-Titulo "1 de 6 - Node.js"
+Titulo "1 de 7 - Node.js"
 
 AtualizarCaminho
 if (Existe "node") {
@@ -92,7 +92,7 @@ if (Existe "node") {
 }
 
 # ---------------------------------------------------------------- 2. banco
-Titulo "2 de 6 - Banco de dados"
+Titulo "2 de 7 - Banco de dados"
 
 # se o .env ja existe, a senha do banco e a dele: pedir outra faria o sistema
 # nao conseguir entrar no banco que acabou de ser instalado
@@ -146,7 +146,7 @@ if (-not $cliente) {
 Ok ("cliente do banco: " + $cliente.FullName)
 
 # ---------------------------------------------------------------- 3. .env
-Titulo "3 de 6 - Configuracao (.env)"
+Titulo "3 de 7 - Configuracao (.env)"
 
 if (Test-Path "$raiz\.env") {
     Ok ".env ja existe, mantido como esta"
@@ -185,7 +185,7 @@ URL_PUBLICA=
 }
 
 # ---------------------------------------------------------------- 4. pacotes
-Titulo "4 de 6 - Dependencias do projeto"
+Titulo "4 de 7 - Dependencias do projeto"
 
 if (Test-Path "$raiz\node_modules") {
     Ok "node_modules ja existe"
@@ -201,7 +201,7 @@ if (Test-Path "$raiz\node_modules") {
 }
 
 # ---------------------------------------------------------------- 5. banco
-Titulo "5 de 6 - Restaurando o acervo"
+Titulo "5 de 7 - Restaurando o acervo"
 
 $env:PGPASSWORD = $senhaBanco
 $env:PGCLIENTENCODING = "UTF8"
@@ -248,10 +248,41 @@ $env:PGPASSWORD = $null
 $env:PGOPTIONS = $null
 
 # ---------------------------------------------------------------- 6. admin
-Titulo "6 de 6 - Usuario administrador"
+Titulo "6 de 7 - Usuario administrador"
 
 node src/scripts/criar-admin.js
 if ($LASTEXITCODE -eq 0) { Ok "administrador pronto" } else { Aviso "confira o .env e rode: npm run criar-admin" }
+
+# ---------------------------------------------------------------- 7. atalhos
+Titulo "7 de 7 - Link publico e atalhos"
+
+# o cloudflared e opcional: sem ele, o compartilhar.bat usa o localhost.run
+# pelo SSH do Windows, so que mais lento
+$cloudflared = (Test-Path "${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe") -or
+               (Test-Path "$env:ProgramFiles\cloudflared\cloudflared.exe") -or (Existe "cloudflared")
+if ($cloudflared) {
+    Ok "cloudflared ja instalado"
+} else {
+    Write-Host "    instalando o cloudflared, usado pelo link publico..."
+    winget install --id Cloudflare.cloudflared --source winget --exact --silent `
+        --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -eq 0) { Ok "cloudflared instalado" }
+    else { Aviso "cloudflared nao instalou; o compartilhar.bat vai usar o localhost.run" }
+}
+
+$areaDeTrabalho = [Environment]::GetFolderPath("Desktop")
+$shell = New-Object -ComObject WScript.Shell
+foreach ($a in @(
+    @{ nome = "Acervo+ - abrir sistema"; alvo = "iniciar.bat"; texto = "Liga o Acervo+ neste computador" },
+    @{ nome = "Acervo+ - compartilhar link"; alvo = "compartilhar.bat"; texto = "Liga o Acervo+ e abre um link para outras pessoas testarem" }
+)) {
+    $atalho = $shell.CreateShortcut((Join-Path $areaDeTrabalho ($a.nome + ".lnk")))
+    $atalho.TargetPath = Join-Path $raiz $a.alvo
+    $atalho.WorkingDirectory = $raiz
+    $atalho.Description = $a.texto
+    $atalho.Save()
+    Ok ("atalho na area de trabalho: " + $a.nome)
+}
 
 # ---------------------------------------------------------------- fim
 Write-Host ""
@@ -259,13 +290,18 @@ Write-Host "  ===========================================================" -Fore
 Write-Host "    TUDO PRONTO" -ForegroundColor Green
 Write-Host "  ===========================================================" -ForegroundColor Green
 Write-Host ""
-Write-Host "    Para abrir o sistema, use o atalho:  iniciar.bat"
-Write-Host "    Ou pelo terminal, nesta pasta:       npm start"
+$cfgFinal = @{}
+Get-Content "$raiz\.env" | ForEach-Object { if ($_ -match '^\s*([A-Z_]+)=(.*)$') { $cfgFinal[$matches[1]] = $matches[2].Trim() } }
+
+Write-Host "    Na area de trabalho:"
+Write-Host "      'Acervo+ - abrir sistema'      liga o sistema neste computador"
+Write-Host "      'Acervo+ - compartilhar link'  liga e gera um link para mandar no WhatsApp"
 Write-Host ""
 Write-Host "    Endereco:  http://localhost:3000"
 Write-Host "    Gestao:    http://localhost:3000/admin.html"
-Write-Host "    Entrar:    admin@ciesa.br"
-Write-Host "    Senha:     a que esta em ADMIN_SENHA no arquivo .env"
+Write-Host ("    Entrar:    " + $cfgFinal['ADMIN_EMAIL'])
+Write-Host ("    Senha:     " + $cfgFinal['ADMIN_SENHA']) -ForegroundColor Yellow
+Write-Host "    ANOTE a senha acima. Ela tambem fica em ADMIN_SENHA, no arquivo .env."
 Write-Host ""
 Write-Host "    Deixe a janela preta do iniciar.bat ABERTA durante a apresentacao:"
 Write-Host "    fechar a janela desliga o catalogo."
