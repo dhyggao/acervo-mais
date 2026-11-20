@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avaliar o Acervo+</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<a class="pulaLink" href="#conteudo">Ir para o conteúdo</a>
+
+<header class="topo">
+  <div class="barra">
+    <div class="envelope barraConteudo">
+      <img class="logoCiesa" src="img/ciesa.png" alt="CIESA, Centro Universitario de Ensino Superior do Amazonas" width="150" height="98">
+      <p class="marca"><a href="index.html" style="text-decoration:none;color:inherit">Acervo<span>+</span></a></p>
+      <p class="marcaTexto">Biblioteca do CIESA &middot; acervo físico</p>
+      <nav class="navTopo" id="navTopo" aria-label="Sua conta"></nav>
+    </div>
+  </div>
+</header>
+
+<main class="envelope" id="conteudo">
+  <section class="painel">
+    <h2>Avalie o Acervo+</h2>
+    <p class="explica">
+      O Acervo+ é um projeto de extensão de estudantes de Análise e
+      Desenvolvimento de Sistemas do CIESA: um catálogo para consultar os
+      livros físicos da biblioteca pelo celular. Sua opinião vale mesmo que
+      você não tenha vínculo com o CIESA.
+    </p>
+    <p class="explica">
+      <strong>Antes de responder</strong>, abra o <a href="index.html" target="_blank" rel="noopener">catálogo</a>
+      e procure um livro de um assunto que você conhece, sem ajuda de ninguém.
+      A avaliação é <strong>anônima</strong>: não pedimos nome, e-mail nem
+      documento. Leva uns 2 minutos.
+    </p>
+  </section>
+
+  <section class="painel" id="blocoFormulario">
+    <form class="formAvaliacao" id="formAvaliacao" novalidate>
+
+      <fieldset class="pergunta">
+        <legend>Qual o seu vínculo com o CIESA?</legend>
+        <div class="opcoesResposta">
+          <label><input type="radio" name="vinculo" value="aluno" required> Sou aluno</label>
+          <label><input type="radio" name="vinculo" value="professor"> Sou professor</label>
+          <label><input type="radio" name="vinculo" value="funcionario"> Sou funcionário</label>
+          <label><input type="radio" name="vinculo" value="ex_aluno"> Sou ex-aluno</label>
+          <label><input type="radio" name="vinculo" value="externo"> Não tenho vínculo com o CIESA</label>
+        </div>
+      </fieldset>
+
+      <div class="campo" id="campoCurso" hidden>
+        <label for="curso">Curso (opcional)</label>
+        <input id="curso" name="curso" maxlength="120" autocomplete="off">
+      </div>
+
+      <div class="campo">
+        <label for="titulo">Qual livro você procurou e encontrou? (opcional)</label>
+        <input id="titulo" name="titulo_encontrado" maxlength="300" autocomplete="off">
+      </div>
+
+      <fieldset class="pergunta">
+        <legend>1. Você encontrou o livro sem precisar de ajuda?</legend>
+        <div class="opcoesResposta">
+          <label><input type="radio" name="encontrou_sem_ajuda" value="sim" required> Sim</label>
+          <label><input type="radio" name="encontrou_sem_ajuda" value="nao"> Não</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="pergunta">
+        <legend>2. A busca por título ou autor e os filtros por área e por curso facilitaram encontrar o livro?</legend>
+        <div class="opcoesResposta">
+          <label><input type="radio" name="busca_facilitou" value="sim" required> Sim</label>
+          <label><input type="radio" name="busca_facilitou" value="nao"> Não</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="pergunta">
+        <legend>3. Foi fácil usar o sistema pelo celular?</legend>
+        <div class="opcoesResposta">
+          <label><input type="radio" name="celular" value="sim" required> Sim</label>
+          <label><input type="radio" name="celular" value="nao"> Não</label>
+          <label><input type="radio" name="celular" value="nao_usou"> Não usei pelo celular</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="pergunta">
+        <legend>4. Ficou claro que a reserva é um pedido e que a disponibilidade do livro é confirmada no balcão?</legend>
+        <div class="opcoesResposta">
+          <label><input type="radio" name="reserva_clara" value="sim" required> Sim</label>
+          <label><input type="radio" name="reserva_clara" value="nao"> Não</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="pergunta">
+        <legend>5. Você consultaria o Acervo+ antes de ir à biblioteca?</legend>
+        <div class="opcoesResposta">
+          <label><input type="radio" name="consultaria" value="sim" required> Sim</label>
+          <label><input type="radio" name="consultaria" value="nao"> Não</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="pergunta">
+        <legend>6. Que nota você dá para a facilidade de uso? (1 = muito difícil, 5 = muito fácil)</legend>
+        <div class="opcoesResposta notas">
+          <label><input type="radio" name="nota" value="1" required> 1</label>
+          <label><input type="radio" name="nota" value="2"> 2</label>
+          <label><input type="radio" name="nota" value="3"> 3</label>
+          <label><input type="radio" name="nota" value="4"> 4</label>
+          <label><input type="radio" name="nota" value="5"> 5</label>
+        </div>
+      </fieldset>
+
+      <div class="campo">
+        <label for="dificuldades">7. Você teve alguma dificuldade? Qual? (opcional)</label>
+        <textarea id="dificuldades" name="dificuldades" rows="3" maxlength="1000"></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="sugestoes">8. O que você mudaria ou acrescentaria no sistema? (opcional)</label>
+        <textarea id="sugestoes" name="sugestoes" rows="3" maxlength="1000"></textarea>
+      </div>
+
+      <button class="btEnviar" type="submit" id="btEnviar">Enviar avaliação</button>
+      <p class="recado" id="recado" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="painel" id="blocoObrigado" hidden>
+    <h2>Obrigado pela avaliação!</h2>
+    <p class="explica">
+      Sua resposta foi registrada e vai ajudar a melhorar o catálogo da
+      biblioteca. Pode fechar esta página ou <a href="index.html">voltar ao catálogo</a>.
+    </p>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="envelope">
+    <p class="creditos">Projeto de Extensão &middot; Análise e Desenvolvimento de Sistemas &middot; CIESA</p>
+  </div>
+</footer>
+
+<script src="js/tema.js"></script>
+<script src="js/sessao.js"></script>
+<script src="js/avaliar.js"></script>
+</body>
+</html>

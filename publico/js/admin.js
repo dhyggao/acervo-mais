@@ -515,6 +515,63 @@
     });
   }
 
+  /* --------------------------------------------------------- avaliacoes */
+
+  async function carregarAvaliacoes() {
+    const d = await pedir("/api/relatorios/avaliacoes");
+    const t = d.totais;
+    const total = Number(t.respostas);
+    const externos = Number((d.porVinculo.find((v) => v.vinculo === "externo") || {}).respostas || 0);
+
+    const alvo = document.getElementById("metricasAvaliacoes");
+    alvo.innerHTML = "";
+    alvo.append(
+      cartaoComNota(numero(total), "avaliações recebidas"),
+      cartaoComNota(porcento(Number(t.encontrou_sem_ajuda), total), "encontraram o livro sem ajuda"),
+      cartaoComNota(t.nota_media === null ? "—" : Number(t.nota_media).toLocaleString("pt-BR"),
+        "nota média de facilidade", "de 1 a 5"),
+      cartaoComNota(numero(externos), "sem vínculo com o CIESA", porcento(externos, total) + " do total")
+    );
+
+    const perguntas = total ? [
+      ["1. Encontrou o livro sem ajuda", Number(t.encontrou_sem_ajuda)],
+      ["2. Busca e filtros facilitaram", Number(t.busca_facilitou)],
+      ["3. Fácil de usar pelo celular", Number(t.celular_sim), total - Number(t.celular_nao_usou)],
+      ["4. Entendeu que a reserva é um pedido", Number(t.reserva_clara)],
+      ["5. Consultaria antes de ir à biblioteca", Number(t.consultaria)],
+    ] : [];
+    /* na pergunta 3, quem nao usou pelo celular fica fora da conta */
+    preencher("tabAvaliacoes", "vazioAvaliacoes", perguntas, ([rotulo, sim, base = total]) => [
+      rotulo,
+      { v: numero(sim), classe: "num" },
+      { v: numero(base - sim), classe: "num" },
+      { v: porcento(sim, base), classe: "num" },
+    ]);
+
+    Graficos.barras(document.getElementById("grafVinculos"), {
+      classe: "s1",
+      nomeValor: "Respostas",
+      vazio: "Nenhuma avaliação recebida ainda.",
+      itens: d.porVinculo.map((v) => ({ rotulo: d.vinculos[v.vinculo], valor: Number(v.respostas) })),
+    });
+    Graficos.barras(document.getElementById("grafNotas"), {
+      classe: "s2",
+      nomeValor: "Respostas",
+      vazio: "Nenhuma avaliação recebida ainda.",
+      itens: [5, 4, 3, 2, 1].map((n) => ({
+        rotulo: "Nota " + n,
+        valor: Number((d.notas.find((l) => Number(l.nota) === n) || {}).respostas || 0),
+      })),
+    });
+
+    preencher("tabComentarios", "vazioComentarios", d.comentarios, (l) => [
+      dataHora(l.criado_em),
+      d.vinculos[l.vinculo],
+      l.dificuldades || "—",
+      l.sugestoes || "—",
+    ]);
+  }
+
   /* -------------------------------------------------------- importacoes */
 
   async function carregarImportacoes() {
@@ -584,6 +641,7 @@
     alunos: () => carregarUsuarios(""),
     importacao: carregarImportacoes,
     dashboard: carregarDashboard,
+    avaliacoes: carregarAvaliacoes,
     relatorios: carregarRelatorios,
     etiquetas: carregarEtiquetas,
     circulacao: null,
@@ -648,6 +706,7 @@
       expMaisBuscados: "/api/relatorios/mais-buscados?formato=csv",
       expInteresses: "/api/relatorios/interesses?formato=csv",
       expFila: "/api/reservas/fila?formato=csv",
+      expAvaliacoes: "/api/relatorios/avaliacoes?formato=csv",
     };
     for (const id of Object.keys(mapa)) {
       const botao = document.getElementById(id);

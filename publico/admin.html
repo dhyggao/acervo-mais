@@ -55,6 +55,9 @@
     <button class="itemLateral" type="button" data-secao="dashboard">
       <span class="marcaLateral" aria-hidden="true"></span>Dashboard de buscas
     </button>
+    <button class="itemLateral" type="button" data-secao="avaliacoes">
+      <span class="marcaLateral" aria-hidden="true"></span>Avaliações do sistema
+    </button>
     <button class="itemLateral" type="button" data-secao="importacao">
       <span class="marcaLateral" aria-hidden="true"></span>Importar listas
     </button>
@@ -266,6 +269,55 @@
           mais fiel de qual parte do acervo é procurada.
         </p>
         <div class="grafico" id="grafAreas"></div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------- avaliacoes -->
+    <section class="secao" data-secao="avaliacoes" hidden>
+      <h1>Avaliações do sistema</h1>
+      <p class="subtituloSecao">
+        Respostas do questionário anônimo em <a href="avaliar.html" target="_blank" rel="noopener">avaliar.html</a>.
+        Só o vínculo com o CIESA é registrado, nunca quem respondeu.
+      </p>
+
+      <div class="metricas" id="metricasAvaliacoes" aria-live="polite"></div>
+
+      <div class="painel">
+        <div class="painelCab">
+          <h2>Respostas por pergunta</h2>
+          <button class="btExport" type="button" id="expAvaliacoes">Exportar CSV</button>
+        </div>
+        <div class="rolagem">
+          <table>
+            <thead><tr><th>Pergunta</th><th class="num">Sim</th><th class="num">Não</th><th class="num">% Sim</th></tr></thead>
+            <tbody id="tabAvaliacoes"></tbody>
+          </table>
+        </div>
+        <p class="semDados" id="vazioAvaliacoes" hidden>Nenhuma avaliação recebida ainda.</p>
+      </div>
+
+      <div class="gradeGraficos">
+        <div class="painel">
+          <h2>Quem respondeu</h2>
+          <p class="explica">Vínculo de cada respondente com o CIESA.</p>
+          <div class="grafico" id="grafVinculos"></div>
+        </div>
+        <div class="painel">
+          <h2>Nota de facilidade de uso</h2>
+          <p class="explica">De 1 (muito difícil) a 5 (muito fácil).</p>
+          <div class="grafico" id="grafNotas"></div>
+        </div>
+      </div>
+
+      <div class="painel">
+        <h2>Dificuldades e sugestões</h2>
+        <div class="rolagem">
+          <table>
+            <thead><tr><th>Data</th><th>Vínculo</th><th>Dificuldade relatada</th><th>Sugestão</th></tr></thead>
+            <tbody id="tabComentarios"></tbody>
+          </table>
+        </div>
+        <p class="semDados" id="vazioComentarios" hidden>Nenhum comentário escrito ainda.</p>
       </div>
     </section>
 

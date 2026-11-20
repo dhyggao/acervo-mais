@@ -157,13 +157,17 @@ function MostrarLink($link, $aviso) {
   Write-Host "  ===================================================" -ForegroundColor Cyan
   Write-Host ""
   if ($aviso) { Escrever $aviso Yellow; Write-Host "" }
-  Write-Host "    $link" -ForegroundColor Green
+  Write-Host "    Catalogo:   $link" -ForegroundColor Green
+  Write-Host "    Avaliacao:  $link/avaliar.html" -ForegroundColor Green
   Write-Host ""
+  # a mensagem leva os dois links: quem testa ja recebe onde avaliar
+  $mensagem = "Teste o Acervo+, catalogo da biblioteca do CIESA (projeto de extensao): $link" +
+    "`r`nDepois de procurar um livro, avalie em 2 minutos, sem se identificar: $link/avaliar.html"
   try {
-    Set-Clipboard -Value $link
-    Escrever "O link ja esta copiado: e so colar no WhatsApp (Ctrl+V)."
+    Set-Clipboard -Value $mensagem
+    Escrever "A mensagem com os dois links ja esta copiada: e so colar no WhatsApp (Ctrl+V)."
   } catch {
-    Escrever "Copie o link acima e mande no WhatsApp."
+    Escrever "Copie os links acima e mande no WhatsApp."
   }
   Escrever "Ou aponte a camera do celular para o QR code abaixo."
   & node -e "require('qrcode').toString(process.argv[1],{type:'terminal',small:true},(e,s)=>console.log(e?'':s))" $link
