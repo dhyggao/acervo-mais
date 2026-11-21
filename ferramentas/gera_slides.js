@@ -1008,7 +1008,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
       x: 8.75, y: 1.9, w: 3.9, h: 3.1, rectRadius: 0.12,
       fill: { color: "FFF8E8" }, line: { color: "EFD9A6", width: 1 },
     });
-    s.addText("Coleta em andamento: os resultados aparecem ao vivo no painel durante a apresentação.", {
+    s.addText("Questionário no ar desde a semana final. A coleta não foi concluída a tempo: as respostas que chegarem aparecem ao vivo no painel.", {
       x: 9.05, y: 2.1, w: 3.3, h: 2.7, isTextBox: true, margin: 0, valign: "middle",
       fontFace: SANS, fontSize: 15, bold: true, color: "6B4E13", lineSpacingMultiple: 1.2,
     });
@@ -1161,7 +1161,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   tabela(s, ["Pergunta", "Resposta"], [
     ["A biblioteca é comunidade externa?", "Ela é do CIESA, mas externa ao curso e à equipe: é a parceira que atende o público e validou o sistema."],
     ["Quem é o público externo?", "Pessoas sem vínculo com o CIESA. O questionário pergunta o vínculo, e isso aparece nos resultados."],
-    ["Quantos participaram?", "Duas bibliotecárias, a equipe e quem respondeu o questionário. Sem estimativa: só quem participou."],
+    ["Quantos participaram?", "Duas bibliotecárias, a equipe e alguns professores no teste. O questionário está no ar e soma quem responder."],
     ["Como sabem que as respostas são reais?", "Vêm de uma página do sistema, gravadas no banco, com limite de envios por aparelho."],
     ["O que mudou por causa dos testes?", "Compactação das respostas e capas pedidas só quando existem: a página passou a abrir no 4G."],
     ["Qual a dimensão social?", "Transformar a procura individual por um livro em dado coletivo para a biblioteca decidir compras."],
