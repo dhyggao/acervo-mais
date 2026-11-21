@@ -225,6 +225,10 @@ try {
     }
     MostrarLink $tunel.link
     $atual = $tunel.link
+    # o navegador deste computador abre pelo link publico, e nao por localhost:
+    # o QR Code de cada area aponta para o endereco por onde a pagina foi
+    # aberta, e so o link publico abre no celular de quem estiver olhando
+    Start-Process $tunel.link
 
     while (-not $tunel.processo.HasExited) {
       Start-Sleep -Seconds 5
