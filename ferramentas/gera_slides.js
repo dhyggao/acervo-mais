@@ -31,9 +31,23 @@ const SANS = "Calibri";
 const L = 13.333;
 const A = 7.5;
 
+/* PNG guarda o tamanho no cabecalho; JPEG, num marcador SOF no meio do
+   arquivo. As fotos da biblioteca sao JPEG. */
 function dimensoes(arquivo) {
   const buf = fs.readFileSync(arquivo);
-  return { largura: buf.readUInt32BE(16), altura: buf.readUInt32BE(20) };
+  if (buf.readUInt32BE(0) === 0x89504e47) {
+    return { largura: buf.readUInt32BE(16), altura: buf.readUInt32BE(20) };
+  }
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const marcador = buf[i + 1];
+    if (marcador >= 0xc0 && marcador <= 0xc2) {
+      return { altura: buf.readUInt16BE(i + 5), largura: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  throw new Error("tamanho da imagem nao encontrado: " + arquivo);
 }
 
 /** Encaixa a imagem numa caixa preservando a proporcao. */
@@ -45,6 +59,39 @@ function encaixar(nome, x, y, maxL, maxA) {
   const h = altura * escala;
   return { path: caminho, x: x + (maxL - w) / 2, y: y + (maxA - h) / 2, w, h };
 }
+
+/* Resultados do questionario, lidos do banco na hora de gerar os slides. Sem
+   banco ou sem respostas, o slide diz que a coleta esta em andamento, em vez
+   de mostrar numero velho. A consulta roda num processo separado porque o
+   resto deste gerador e sincrono. */
+function resultadosAvaliacao() {
+  const consulta = `
+    require("dotenv").config({ path: ${JSON.stringify(path.join(RAIZ, ".env"))}, quiet: true });
+    const { consultar, encerrar } = require(${JSON.stringify(path.join(RAIZ, "src", "db"))});
+    (async () => {
+      const [t] = await consultar(\`SELECT COUNT(*)::int AS n,
+        COUNT(*) FILTER (WHERE encontrou_sem_ajuda)::int AS sem_ajuda,
+        COUNT(*) FILTER (WHERE busca_facilitou)::int AS busca,
+        COUNT(*) FILTER (WHERE celular = 'sim')::int AS celular,
+        COUNT(*) FILTER (WHERE celular <> 'nao_usou')::int AS usou_celular,
+        COUNT(*) FILTER (WHERE reserva_clara)::int AS reserva,
+        COUNT(*) FILTER (WHERE consultaria)::int AS consultaria,
+        COUNT(*) FILTER (WHERE vinculo = 'externo')::int AS externos,
+        ROUND(AVG(nota)::numeric, 1)::float AS nota
+        FROM avaliacao\`);
+      process.stdout.write(JSON.stringify(t));
+      await encerrar();
+    })().catch(() => process.exit(1));`;
+  try {
+    const saida = require("node:child_process").execFileSync(process.execPath, ["-e", consulta],
+      { cwd: RAIZ, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 15000 });
+    const r = JSON.parse(saida);
+    return r.n > 0 ? r : null;
+  } catch (e) {
+    return null;
+  }
+}
+const AVALIACAO = resultadosAvaliacao();
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
@@ -173,11 +220,11 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     x: 0.95, y: 3.85, w: 9.5, h: 0.6, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 20, color: "C6CFF0",
   });
-  s.addText("Projeto Integrador · Prática Extensionista · Análise e Desenvolvimento de Sistemas", {
-    x: 0.95, y: 5.5, w: 10, h: 0.4, isTextBox: true, margin: 0,
+  s.addText("Projeto de Extensão · Projeto Integrador · Análise e Desenvolvimento de Sistemas · 4º período", {
+    x: 0.95, y: 5.5, w: 11, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 13, color: "8E9BC8",
   });
-  s.addText("Aryane Vivian Nascimento Gomes  ·  José Lima da Mota Neto  ·  Rodrigo Miranda Braga", {
+  s.addText("José Lima da Mota Neto  ·  Rodrigo Miranda Braga  ·  Orientadora: Profa. Janaina Souza", {
     x: 0.95, y: 5.95, w: 11.5, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 13, color: BRANCO,
   });
@@ -185,7 +232,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     x: 0.95, y: 6.45, w: 5, h: 0.35, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 12, color: "8E9BC8",
   });
-  s.addNotes("Apresentação do Acervo+, sistema de consulta ao acervo físico da biblioteca do CIESA, desenvolvido no Projeto Integrador.");
+  s.addNotes("Apresentação do Acervo+, sistema de consulta ao acervo físico da biblioteca do CIESA, desenvolvido como projeto de extensão vinculado ao Projeto Integrador.");
 }
 
 /* ==================================================== 2. o problema */
@@ -211,18 +258,89 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   });
 
   marcador(s, 7.35, 2.05);
-  s.addText("O que isso significa na prática", {
+  s.addText("Dois problemas ligados", {
     x: 7.7, y: 1.92, w: 5, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
   });
   itens(s, [
-    "O aluno não sabe se o livro existe antes de subir até a biblioteca.",
-    "Quem não encontra vai embora sem deixar registro nenhum.",
-    "A biblioteca decide compras sem dado sobre o que foi procurado.",
-    "O impacto é maior no turno da noite, com quem trabalha de dia.",
-  ], 7.7, 2.45, 4.9, 14);
+    "Localizar o que existe: o acervo só é conhecido por PDFs ou no balcão, e o aluno não sabe se o livro está lá antes de ir.",
+    "Identificar o que falta: a biblioteca não sabe o que foi procurado e não encontrado, e decide compras sem esse dado.",
+    "O que liga os dois: toda procura se perde, encontrando ou não o livro.",
+    "A resposta: uma consulta que acha o livro e, a cada busca, registra a demanda.",
+  ], 7.7, 2.45, 4.95, 13.5, 3.8);
 
-  s.addNotes("O problema não é falta de acervo: é falta de visibilidade sobre um acervo que a instituição já possui.");
+  s.addNotes("O problema não é falta de acervo: é falta de visibilidade sobre um acervo que a instituição já possui, e falta de registro da demanda. Na entrevista, a bibliotecária citou como principal desafio a defasagem do acervo e, como maior dificuldade, saber quais livros os alunos mais precisam. O sistema resolve as duas pontas: localiza o que existe e registra o que foi procurado.");
+}
+
+/* ==================================================== para quem e o projeto */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Para quem é o projeto", "Uma atividade de extensão precisa envolver a comunidade de fora da instituição");
+
+  cartao(s, 0.7, 1.95, 3.85, 2.75, "Comunidade acadêmica",
+    "A biblioteca do CIESA, parceira do projeto: forneceu os dados e validou a solução.\n" +
+    "Estudantes e professores, que usam o acervo.");
+  cartao(s, 4.75, 1.95, 3.85, 2.75, "Comunidade externa",
+    "Pessoas sem vínculo com o CIESA: ex-alunos, familiares e moradores.\n" +
+    "A consulta não pede cadastro nem login, para alcançar esse público.", true);
+  tela(s, "21-biblioteca-estantes.jpg", 8.85, 1.95, 3.8, 2.4, "Biblioteca do CIESA: as estantes por assunto");
+
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 0.7, y: 4.95, w: 11.95, h: 1.95, rectRadius: 0.12,
+    fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
+  });
+  s.addText([
+    { text: "Objetivo geral: ", options: { bold: true } },
+    { text: "ampliar o acesso da comunidade ao acervo físico da biblioteca do CIESA por meio de um sistema de consulta pública construído a partir dos relatórios da própria biblioteca.", options: { breakLine: true } },
+    { text: "ODS da ONU: ", options: { bold: true } },
+    { text: "4, Educação de Qualidade, e 10, Redução das Desigualdades: o ganho é maior para quem estuda à noite e trabalha de dia.", options: { breakLine: true } },
+    { text: "Base: ", options: { bold: true } },
+    { text: "Resolução CNE/CES nº 7/2018, art. 7º: extensão envolve comunidades externas às instituições de ensino superior." },
+  ], {
+    x: 1.0, y: 5.08, w: 11.4, h: 1.7, isTextBox: true, margin: 0, valign: "middle",
+    fontFace: SANS, fontSize: 13, color: "1F4D2A", lineSpacingMultiple: 1.15, paraSpaceAfter: 4,
+  });
+  s.addNotes("Se perguntarem por que a biblioteca conta: ela integra o CIESA, mas é externa ao curso e à equipe, e atua como parceira e mediadora, porque é ela quem atende o público. O público externo, no sentido da resolução, são as pessoas sem vínculo com o CIESA, e a participação delas é medida no questionário, que pergunta o vínculo de cada um.");
+}
+
+/* ==================================================== como foi construido */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Como o projeto foi construído", "Da entrevista na biblioteca ao sistema avaliado por quem usa");
+
+  const etapas = [
+    { q: "Mar.–Abr.", t: "Levantamento", d: "Entrevista com a bibliotecária Mara Bacury e observação do balcão." },
+    { q: "Abr.–Ago.", t: "Dados", d: "33 relatórios em PDF viram um banco: 3.815 títulos e 12.240 exemplares." },
+    { q: "Ago.–Out.", t: "Sistema", d: "Do protótipo em arquivo único ao sistema com servidor, banco e painel." },
+    { q: "Out.", t: "Ajustes", d: "Dashboard de buscas e migração do banco de MariaDB para PostgreSQL." },
+    { q: "29/10", t: "Validação", d: "A bibliotecária Sônia Gaspar assina o termo e responde o questionário." },
+    { q: "Nov.", t: "Avaliação", d: "Testes por link no celular, ajustes e questionário para os usuários." },
+  ];
+  const larg = 1.85;
+  etapas.forEach((e, i) => {
+    const x = 0.7 + i * (larg + 0.17);
+    s.addShape(pres.ShapeType.roundRect, {
+      x, y: 2.3, w: larg, h: 3.6, rectRadius: 0.12,
+      fill: { color: i === 4 ? NAVY : GELO }, line: { color: i === 4 ? NAVY : LINHA, width: 1 },
+    });
+    s.addText(e.q, {
+      x: x + 0.15, y: 2.45, w: larg - 0.3, h: 0.4, isTextBox: true, margin: 0,
+      fontFace: SANS, fontSize: 13, bold: true, color: VERDE,
+    });
+    s.addText(e.t, {
+      x: x + 0.15, y: 2.9, w: larg - 0.3, h: 0.45, isTextBox: true, margin: 0,
+      fontFace: SANS, fontSize: 17, bold: true, color: i === 4 ? BRANCO : NAVY,
+    });
+    s.addText(e.d, {
+      x: x + 0.15, y: 3.45, w: larg - 0.3, h: 2.3, isTextBox: true, margin: 0, valign: "top",
+      fontFace: SANS, fontSize: 12.5, color: i === 4 ? "C6CFF0" : TINTA, lineSpacingMultiple: 1.15,
+    });
+  });
+  s.addText("2026. Cada mudança no código ficou registrada no Git, com o motivo: o histórico do projeto pode ser reconstruído passo a passo.", {
+    x: 0.7, y: 6.15, w: 11.95, h: 0.5, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 13, color: MUDO, italic: true, align: "center",
+  });
+  s.addNotes("A bibliotecária que deu a entrevista deixou o CIESA durante o projeto; a validação foi feita com a que assumiu o setor. Por isso aparecem dois nomes.");
 }
 
 /* ==================================================== 3. a solucao */
@@ -290,7 +408,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     x: 7.75, y: 4.4, w: 4.6, h: 1.7, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 14, color: "1F6E30", lineSpacingMultiple: 1.2,
   });
-  s.addNotes("12.240 é a contagem de tombos distintos. Os relatórios somam 15.405 linhas, porque repetem linhas de exemplar.");
+  s.addNotes("12.240 é a contagem de exemplares distintos em cada publicação. Nas 32 áreas, os relatórios somam 15.087 linhas, porque repetem linhas do mesmo tombo. Um dos 33 arquivos era o relatório de Biologia em duplicidade, por isso são 32 áreas.");
 }
 
 /* ==================================================== 5. busca */
@@ -420,7 +538,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 /* ==================================================== 10. gestao */
 {
   const s = novoSlide();
-  tituloSecao(s, "Painel da biblioteca", "Oito seções, com acesso bloqueado no servidor");
+  tituloSecao(s, "Painel da biblioteca", "Dez seções, com acesso bloqueado no servidor");
   tela(s, "07-gestao-painel.png", 0.7, 1.85, 7.4, 4.5);
 
   marcador(s, 8.5, 2.0);
@@ -433,10 +551,12 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     "Gerenciar acervo, com busca e filtros",
     "Fila de retirada",
     "Alunos cadastrados",
+    "Dashboard de buscas",
+    "Avaliações do sistema",
     "Importar listas",
     "Relatórios",
     "Etiquetas e QR",
-  ], 8.85, 2.4, 3.8, 13);
+  ], 8.85, 2.4, 3.8, 13, 4.3);
   s.addNotes("Cada seção carrega os próprios dados quando é aberta.");
 }
 
@@ -458,6 +578,27 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     "Todos agregados: nenhuma linha identifica um aluno.",
   ], 9.05, 2.4, 3.6, 13);
   s.addNotes("Este relatório é a resposta direta ao problema descrito na entrevista: saber o que os alunos procuram.");
+}
+
+/* ==================================================== dashboard */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Dashboard de buscas", "A procura dos alunos em gráficos, para a biblioteca decidir o que comprar");
+  tela(s, "18-dashboard.png", 0.7, 1.85, 7.6, 4.9, "Período “Tudo”: 45 buscas registradas, 75,6% encontraram algum título");
+
+  marcador(s, 8.7, 2.0);
+  s.addText("O que ele mostra", {
+    x: 9.05, y: 1.87, w: 3.8, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "Buscas por dia e quantas não acharam nada.",
+    "Termos mais pesquisados e demanda não atendida.",
+    "Horário e dia da semana de maior uso.",
+    "Áreas mais procuradas, por reservas e marcações.",
+    "Gráficos feitos pelo próprio sistema, sem biblioteca externa, e que seguem os oito temas de cor.",
+  ], 9.05, 2.4, 3.6, 13, 4.3);
+  s.addNotes("Ajuste importante: a busca roda enquanto o aluno digita, então “c”, “ci”, “cie” virariam três buscas. O registro passou a gravar só o termo final, e as buscas feitas pela equipe da biblioteca não entram na conta.");
 }
 
 /* ==================================================== 12. acessibilidade */
@@ -493,7 +634,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
   });
   itens(s, [
-    "Linhas de exemplar repetidas: 15.405 linhas para 12.418 tombos reais.",
+    "Linhas de exemplar repetidas: 15.087 linhas para 12.240 exemplares distintos.",
     "Registros partidos por quebra de página.",
     "Títulos em duas linhas, sem rótulo na segunda.",
     "Ano não numérico, como [s.d] e (S.D).",
@@ -589,7 +730,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   const passos = [
     { n: "1", t: "Front-end", d: "O aluno digita “chaui” e clica em Buscar.", x: 0.7 },
     { n: "2", t: "API", d: "O navegador envia o pedido GET /api/publicacoes?q=chaui.", x: 3.8 },
-    { n: "3", t: "Back-end e banco", d: "O servidor consulta o MariaDB, monta a lista e registra a busca.", x: 6.9 },
+    { n: "3", t: "Back-end e banco", d: "O servidor consulta o PostgreSQL, monta a lista e registra a busca.", x: 6.9 },
     { n: "4", t: "Front-end", d: "A resposta volta em JSON e a tela desenha os cartões dos livros.", x: 10.0 },
   ];
   passos.forEach((p) => {
@@ -681,24 +822,25 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
       fontFace: "Consolas", fontSize: 13, valign: "top", lineSpacingMultiple: 1.1,
     }
   );
-  s.addNotes("Onde as APIs ficam salvas: no código, em src/rotas/, um arquivo por assunto (publicacoes.js, auth.js, reservas.js...). Elas não são um arquivo JSON parado; são funções do Node que, a cada pedido, consultam o MariaDB e montam a resposta em JSON. Os dados mesmos ficam no banco.");
+  s.addNotes("Onde as APIs ficam salvas: no código, em src/rotas/, um arquivo por assunto (publicacoes.js, auth.js, reservas.js...). Elas não são um arquivo JSON parado; são funções do Node que, a cada pedido, consultam o PostgreSQL e montam a resposta em JSON. Os dados mesmos ficam no banco.");
 }
 
 /* ==================================================== rotas da API */
 {
   const s = novoSlide();
-  tituloSecao(s, "As rotas da API", "27 rotas em 8 arquivos, todas sob o prefixo /api. O bloqueio é feito no servidor");
+  tituloSecao(s, "As rotas da API", "31 rotas em 9 arquivos, todas sob o prefixo /api. O bloqueio é feito no servidor");
 
   tabela(s, ["Assunto", "Rotas", "Quem acessa"], [
-    ["Consulta", "GET publicacoes, publicacoes/:id, areas, areas/:id/qr.svg, estatisticas, cursos", "Qualquer pessoa"],
+    ["Consulta", "GET publicacoes, publicacoes/:id, areas, areas/:id/qr.svg, capas, estatisticas, cursos", "Qualquer pessoa"],
+    ["Avaliação", "POST avaliacoes · GET relatorios/avaliacoes", "Qualquer pessoa envia; só a biblioteca lê"],
     ["Conta", "POST auth/registrar, auth/login · GET auth/eu · POST auth/logout", "Público, exceto sair (exige sessão)"],
     ["Interesses", "GET, POST interesses · DELETE interesses/:id", "Aluno logado"],
     ["Reservas", "POST, GET reservas · DELETE reservas/:id", "Aluno logado"],
     ["Fila de retirada", "GET reservas/fila · PATCH reservas/:id", "Bibliotecário ou admin"],
     ["Importação", "POST, GET importacoes · GET importacoes/:id", "Bibliotecário ou admin"],
-    ["Relatórios", "GET relatorios/resumo, mais-buscados, buscas-sem-resultado, interesses", "Bibliotecário ou admin"],
+    ["Relatórios", "GET relatorios/resumo, mais-buscados, buscas-sem-resultado, interesses, dashboard-buscas", "Bibliotecário ou admin"],
     ["Usuários", "GET usuarios · PATCH usuarios/:id", "Bibliotecário lista; só o admin altera"],
-  ], 0.7, 1.95, [2.0, 6.6, 3.35], 12, 0.47);
+  ], 0.7, 1.95, [2.0, 6.6, 3.35], 11.5, 0.44);
 
   s.addText("Além dessas, GET /api/saude confirma que o servidor e o banco estão de pé. Erro 401 significa “entre na conta”; 403 significa “sua conta não pode fazer isto”.", {
     x: 0.7, y: 6.55, w: 11.95, h: 0.55, isTextBox: true, margin: 0,
@@ -715,21 +857,22 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   tabela(s, ["Tecnologia", "Versão", "Para que serve"], [
     ["Node.js", "20 ou mais (aqui, 24)", "Executa o JavaScript no servidor, fora do navegador"],
     ["Express", "4.22", "Cria as rotas /api e entrega os arquivos da pasta publico/"],
-    ["MariaDB / MySQL", "MySQL 8 ou MariaDB 10.5+", "Banco relacional: acervo, usuários, reservas e registros de busca"],
-    ["mysql2", "3.24", "Conecta o Node ao banco, com consultas parametrizadas"],
-    ["express-session", "1.18", "Sessão de login, guardada na tabela sessions do banco"],
+    ["PostgreSQL", "17", "Banco relacional: acervo, usuários, reservas, buscas e avaliações"],
+    ["pg", "8.23", "Conecta o Node ao PostgreSQL, com consultas parametrizadas"],
+    ["express-session e connect-pg-simple", "1.19 e 10.0", "Sessão de login, guardada na tabela sessions do banco"],
     ["bcrypt", "5.1", "Transforma a senha em hash; a senha em texto nunca é gravada"],
-    ["pdf-parse e csv-parse", "1.1 e 5.5", "Leem os 33 relatórios em PDF e listas em CSV"],
-    ["multer", "1.4", "Recebe o arquivo enviado pela tela de importação"],
-    ["qrcode", "1.5", "Gera o QR Code de cada área em SVG"],
-  ], 0.7, 1.9, [2.6, 2.7, 6.65], 12, 0.5);
-  s.addNotes("Front-end sem biblioteca nenhuma: HTML, CSS e JavaScript puro. As versões são as declaradas no package.json; a do Node é a instalada neste computador.");
+    ["pdf-parse e csv-parse", "1.1 e 5.6", "Leem os 33 relatórios em PDF e listas em CSV"],
+    ["multer e qrcode", "1.4 e 1.5", "Recebem o arquivo da importação e geram o QR Code de cada área"],
+    ["compression", "1.7", "Compacta as respostas: o CSS cai de 46 KB para 11 KB no celular"],
+    ["Git e GitHub", "—", "Histórico de cada mudança, com o motivo, e cópia do código"],
+  ], 0.7, 1.9, [3.1, 2.2, 6.65], 12, 0.47);
+  s.addNotes("Front-end sem biblioteca nenhuma: HTML, CSS e JavaScript puro. As versões são as declaradas no package.json; a do Node é a instalada neste computador. O banco começou em MariaDB e foi migrado para PostgreSQL em outubro, por ser o banco usado nas disciplinas e o oferecido por serviços de hospedagem gratuitos; a contagem de registros foi conferida tabela a tabela.");
 }
 
 /* ==================================================== banco */
 {
   const s = novoSlide();
-  tituloSecao(s, "Banco de dados", "12 tabelas, todas em utf8mb4 para guardar acentos sem perda");
+  tituloSecao(s, "Banco de dados", "13 tabelas no PostgreSQL 17, em UTF-8 para guardar acentos sem perda");
 
   tabela(s, ["Tabela", "O que guarda"], [
     ["area", "As 32 áreas do conhecimento, com a cor de cada uma"],
@@ -744,10 +887,11 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     ["importacao", "Cada arquivo lido: área, data e contagens"],
     ["curso e curso_area", "Cursos e as áreas ligadas a eles"],
     ["circulacao", "Empréstimos: existe, mas está vazia"],
+    ["avaliacao", "Respostas anônimas do questionário"],
     ["sessions", "As sessões de login ativas"],
   ], 6.95, 1.95, [2.1, 3.6], 12, 0.5);
 
-  s.addText("Scripts em sql/: 01_schema cria as tabelas, 02_seed e 04_seed_cursos trazem dados iniciais, 03 acrescenta reservas e cursos. Os dados do acervo entram pela importação dos PDFs.", {
+  s.addText("Scripts em sql/: 01_schema cria as tabelas; 02_seed e 04_seed_cursos trazem os dados iniciais. O acervo entra pela importação dos PDFs, e uma cópia do banco leva tudo para outro computador.", {
     x: 0.7, y: 6.0, w: 11.95, h: 0.7, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, lineSpacingMultiple: 1.15,
   });
@@ -762,7 +906,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   const caixas = [
     { t: "Navegador", d: "HTML, CSS e JavaScript puro\nSem framework, sem build", x: 0.9 },
     { t: "Servidor Node.js", d: "Express, API em /api\nSessão, permissões e importação", x: 5.0 },
-    { t: "Banco de dados", d: "MySQL 8 ou MariaDB\nAcervo, usuários e registros de uso", x: 9.1 },
+    { t: "Banco de dados", d: "PostgreSQL 17\nAcervo, usuários e registros de uso", x: 9.1 },
   ];
   caixas.forEach((c) => {
     s.addShape(pres.ShapeType.roundRect, {
@@ -797,7 +941,146 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     x: 0.9, y: 5.55, w: 11.55, h: 0.6, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 14, color: MUDO, align: "center", italic: true,
   });
-  s.addNotes("O sistema roda localmente: localhost só existe na máquina que executa o servidor.");
+  s.addNotes("O sistema roda localmente: localhost só existe na máquina que executa o servidor. Para outras pessoas testarem, um túnel gratuito cria um link público temporário que aponta para esse computador.");
+}
+
+/* ==================================================== validacao */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Validação com a biblioteca", "29 de outubro de 2026, com a bibliotecária Sônia Raimunda de Freitas Gaspar");
+  tela(s, "22-biblioteca-balcao.jpg", 0.7, 1.9, 5.2, 3.9, "O balcão, onde o aluno apresenta o protocolo de reserva");
+
+  marcador(s, 6.3, 2.05);
+  s.addText("Termo de validação: os 4 itens confirmados", {
+    x: 6.65, y: 1.92, w: 6, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 16, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "O projeto atende a uma necessidade real da biblioteca.",
+    "Os dados vêm dos relatórios emitidos pela própria biblioteca.",
+    "O sistema foi apresentado a ela pela equipe.",
+    "Autoriza citar a biblioteca e usar as fotos do espaço.",
+  ], 6.65, 2.4, 6.0, 13, 1.9);
+
+  marcador(s, 6.3, 4.45);
+  s.addText("Questionário: “sim” em todas as perguntas", {
+    x: 6.65, y: 4.32, w: 6, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 16, bold: true, color: NAVY,
+  });
+  s.addText("Atende às necessidades da entrevista, a busca facilita, a reserva funcionaria no balcão, os relatórios ajudariam a decidir compras e a biblioteca usaria o sistema quando abrir ao público.", {
+    x: 6.65, y: 4.8, w: 6.0, h: 1.1, isTextBox: true, margin: 0, valign: "top",
+    fontFace: SANS, fontSize: 13, color: TINTA, lineSpacingMultiple: 1.15,
+  });
+
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 0.7, y: 6.2, w: 11.95, h: 0.75, rectRadius: 0.1,
+    fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
+  });
+  s.addText("Avaliação dela: “muito bom”, “muito intuitivo”, “satisfatório” e “muito prático”.", {
+    x: 1.0, y: 6.25, w: 11.4, h: 0.65, isTextBox: true, margin: 0, valign: "middle", align: "center",
+    fontFace: SERIF, fontSize: 18, italic: true, color: "1F6E30",
+  });
+  s.addNotes("O termo e o questionário assinados estão nos Anexos A e B do projeto escrito. Na pergunta sobre o que mudaria, a resposta registrada foi “sim”, sem dizer o quê; isso está relatado assim no documento.");
+}
+
+/* ==================================================== avaliacao dos usuarios */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Avaliação por quem usa", "Questionário anônimo dentro do próprio sistema, aberto a qualquer pessoa pelo link");
+  tela(s, "20-avaliar-celular.png", 0.7, 1.85, 2.6, 5.0);
+  tela(s, "19-avaliacoes.png", 3.55, 1.85, 4.9, 3.2, "O painel soma as respostas sozinho");
+
+  if (AVALIACAO) {
+    const a = AVALIACAO;
+    const pct = (parte, todo) => (todo ? Math.round((parte / todo) * 100) + "%" : "—");
+    cartaoNumero(s, 8.75, 1.9, 1.9, String(a.n), "avaliações");
+    cartaoNumero(s, 10.8, 1.9, 1.85, a.nota.toLocaleString("pt-BR"), "nota média (1 a 5)");
+    tabela(s, ["Pergunta", "Sim"], [
+      ["Achou o livro sem ajuda", pct(a.sem_ajuda, a.n)],
+      ["Busca e filtros ajudaram", pct(a.busca, a.n)],
+      ["Fácil pelo celular", pct(a.celular, a.usou_celular)],
+      ["Entendeu a reserva", pct(a.reserva, a.n)],
+      ["Consultaria antes de ir", pct(a.consultaria, a.n)],
+      ["Sem vínculo com o CIESA", a.externos + " de " + a.n],
+    ], 8.75, 3.65, [2.85, 1.05], 11.5, 0.42);
+  } else {
+    s.addShape(pres.ShapeType.roundRect, {
+      x: 8.75, y: 1.9, w: 3.9, h: 3.1, rectRadius: 0.12,
+      fill: { color: "FFF8E8" }, line: { color: "EFD9A6", width: 1 },
+    });
+    s.addText("Coleta em andamento: os resultados aparecem ao vivo no painel durante a apresentação.", {
+      x: 9.05, y: 2.1, w: 3.3, h: 2.7, isTextBox: true, margin: 0, valign: "middle",
+      fontFace: SANS, fontSize: 15, bold: true, color: "6B4E13", lineSpacingMultiple: 1.2,
+    });
+  }
+
+  itens(s, [
+    "Pede só o vínculo com o CIESA, nunca nome ou documento.",
+    "Separa a comunidade acadêmica da comunidade externa.",
+    "Tarefa real: achar um livro sem ajuda, depois responder.",
+  ], 3.55, 5.45, 9.1, 13, 1.5);
+  s.addNotes("A orientadora pediu números reais de participantes, e não estimativa: este questionário responde a isso. Ele também pergunta as dificuldades e as sugestões, que entram no projeto escrito. Um mesmo aparelho só envia cinco respostas por hora, para ninguém encher o resultado.");
+}
+
+/* ==================================================== testes e ajustes */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Testado por outras pessoas, ajustado pelos testes", "Como o sistema saiu do computador da equipe para o celular de quem testou");
+
+  cartao(s, 0.7, 1.9, 3.85, 4.2, "Link público temporário",
+    "O sistema roda no computador da equipe.\n" +
+    "Um túnel gratuito (Cloudflare, ou localhost.run como reserva) cria um link que abre em qualquer celular.\n" +
+    "Um atalho de dois cliques liga tudo e copia a mensagem pronta para o WhatsApp, com QR Code.");
+  cartao(s, 4.75, 1.9, 3.85, 4.2, "O problema no teste",
+    "No celular, com 4G, a página demorou e chegou sem o visual: o arquivo de estilo, de 46 KB, não terminava de chegar pelo túnel.\n" +
+    "Cada busca ainda pedia até 20 capas de livro que não existem.");
+  cartao(s, 8.8, 1.9, 3.85, 4.2, "O ajuste feito",
+    "O servidor passou a compactar as respostas: 46 KB viraram 11 KB, e o script principal, de 25 KB, virou 8 KB.\n" +
+    "As capas só são pedidas quando existem.\n" +
+    "No mesmo teste, a página passou a abrir completa.", true);
+
+  s.addText("Segunda mudança, vinda da orientadora: o questionário em papel virou uma página do sistema, com resultados somados no painel.", {
+    x: 0.7, y: 6.3, w: 11.95, h: 0.5, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 13.5, color: MUDO, italic: true, align: "center",
+  });
+  s.addNotes("Este slide mostra a relação entre avaliação e mudança: o que o teste revelou e o que foi feito por causa dele. Mudanças vindas das respostas do questionário entram aqui depois da coleta.");
+}
+
+/* ==================================================== resultados */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Resultados: o que já foi alcançado e o que se espera", "Funcional em demonstração não é o mesmo que implantado");
+
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 0.7, y: 1.95, w: 5.9, h: 4.75, rectRadius: 0.12,
+    fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
+  });
+  s.addText("Alcançado", {
+    x: 1.05, y: 2.2, w: 5.2, h: 0.45, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 18, bold: true, color: "1F6E30",
+  });
+  itens(s, [
+    "Base com 3.815 títulos e 12.240 exemplares, com as falhas dos relatórios documentadas.",
+    "Sistema funcional em ambiente de demonstração: consulta, reserva, painel, dashboard e avaliação.",
+    "Validação assinada pela bibliotecária responsável.",
+    "Testado por link público, no celular, e ajustado a partir dos testes.",
+  ], 1.05, 2.8, 5.2, 13.5, 3.8);
+
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 6.75, y: 1.95, w: 5.9, h: 4.75, rectRadius: 0.12,
+    fill: { color: GELO }, line: { color: LINHA, width: 1 },
+  });
+  s.addText("Esperado após a implantação", {
+    x: 7.1, y: 2.2, w: 5.2, h: 0.45, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 18, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "Alunos consultando o acervo antes de ir à biblioteca.",
+    "A biblioteca decidindo compras pela demanda não atendida.",
+    "QR Codes nas estantes levando à área certa do catálogo.",
+    "Uso pelo público externo, quando houver endereço fixo.",
+  ], 7.1, 2.8, 5.2, 13.5, 3.8);
+  s.addNotes("Hoje o sistema roda no computador da equipe e é aberto por link temporário. Ainda não está implantado pelo CIESA: endereço fixo e responsável pela manutenção são decisões da instituição.");
 }
 
 /* ==================================================== 16. limitacoes */
@@ -828,10 +1111,10 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
   });
   itens(s, [
-    "Solicitar à biblioteca as listas que faltam.",
+    "Hospedar em endereço fixo, o que dá destino aos QR Codes e dispensa o computador da equipe.",
+    "Concluir a coleta de avaliações e ajustar o sistema a partir delas.",
     "Solicitar relatório de circulação: a tabela já existe, vazia.",
     "Obter a bibliografia por curso das coordenações.",
-    "Hospedar em endereço público, o que dá destino aos QR Codes.",
   ], 7.25, 2.85, 5.05, 13);
   s.addNotes("Separar o que é gap de código do que é gap de dado foi o que permitiu priorizar.");
 }
@@ -860,14 +1143,31 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 
   tabela(s, ["Pergunta", "Resposta"], [
     ["De onde vêm os dados?", "De 33 relatórios em PDF emitidos pela biblioteca, entre 25/07/2025 e 02/03/2026."],
-    ["Por que 15.405 linhas e 12.240 exemplares?", "Os relatórios repetem linhas de exemplar. Contando tombos distintos, sobram 12.240."],
-    ["Mostra se o livro está disponível?", "Não. Os relatórios não trazem empréstimo. A reserva registra a intenção."],
-    ["Está na internet?", "Ainda não. Roda no computador local; para os QR Codes funcionarem, precisa de endereço público."],
-    ["Funciona no celular?", "Sim, em celular, tablet e computador, com oito temas de cor."],
-    ["O que falta?", "Situação de empréstimo, bibliografia por curso e nove áreas ainda não recebidas."],
-    ["Quem pediu isso?", "A bibliotecária Mara Bacury, em entrevista: saber o que os alunos procuram."],
+    ["Por que mais linhas que exemplares?", "Os relatórios repetem o mesmo tombo: 15.087 linhas viram 12.240 exemplares distintos."],
+    ["Mostra se o livro está disponível?", "Não. Os relatórios não trazem empréstimo. A reserva é um pedido; o balcão confere."],
+    ["Está na internet?", "Não de forma fixa. Roda no computador da equipe e, nos testes, abre por link temporário."],
+    ["Por que PostgreSQL?", "É o banco das disciplinas e o oferecido por hospedagens gratuitas. A migração conferiu cada tabela."],
+    ["O que falta?", "Endereço fixo, situação de empréstimo e bibliografia por curso, que dependem da instituição."],
+    ["Quem pediu isso?", "A bibliotecária Mara Bacury, em entrevista; a validação foi com Sônia Gaspar, que assumiu o setor."],
   ], 0.7, 1.9, [3.7, 8.25], 12.5, 0.6);
   s.addNotes("Se a pergunta fugir dessa lista, o manual técnico Acervo-Mais-Documentacao.docx e o artigo têm o detalhe.");
+}
+
+/* ==================================================== perguntas: extensao */
+{
+  const s = novoSlide();
+  tituloSecao(s, "Se perguntarem: a extensão", "Respostas curtas sobre comunidade, avaliação e impacto");
+
+  tabela(s, ["Pergunta", "Resposta"], [
+    ["A biblioteca é comunidade externa?", "Ela é do CIESA, mas externa ao curso e à equipe: é a parceira que atende o público e validou o sistema."],
+    ["Quem é o público externo?", "Pessoas sem vínculo com o CIESA. O questionário pergunta o vínculo, e isso aparece nos resultados."],
+    ["Quantos participaram?", "Duas bibliotecárias, a equipe e quem respondeu o questionário. Sem estimativa: só quem participou."],
+    ["Como sabem que as respostas são reais?", "Vêm de uma página do sistema, gravadas no banco, com limite de envios por aparelho."],
+    ["O que mudou por causa dos testes?", "Compactação das respostas e capas pedidas só quando existem: a página passou a abrir no 4G."],
+    ["Qual a dimensão social?", "Transformar a procura individual por um livro em dado coletivo para a biblioteca decidir compras."],
+    ["Qual ODS?", "ODS 4, Educação de Qualidade, e ODS 10, Redução das Desigualdades."],
+  ], 0.7, 1.9, [3.7, 8.25], 12.5, 0.6);
+  s.addNotes("Base normativa: Resolução CNE/CES nº 7/2018, art. 7º. Se pedirem a política de extensão do CIESA, dizer que o projeto seguiu a resolução nacional e a orientação da professora.");
 }
 
 /* ==================================================== 17. fechamento */
@@ -885,7 +1185,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   });
 
   marcador(s, 1.0, 5.35);
-  s.addText("Projeto Integrador e Prática Extensionista · Análise e Desenvolvimento de Sistemas · CIESA", {
+  s.addText("José Lima da Mota Neto e Rodrigo Miranda Braga · Projeto de Extensão · ADS · CIESA", {
     x: 1.35, y: 5.22, w: 11, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 13, color: "8E9BC8",
   });
