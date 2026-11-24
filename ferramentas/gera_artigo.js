@@ -407,7 +407,7 @@ const corpo = [
   h2("4.1 A base construída a partir dos relatórios"),
   p(
     "A extração converteu trinta e três relatórios em uma base com 3.815 títulos e 12.240 " +
-    "exemplares, distribuídos em 32 áreas do conhecimento e relacionados a 13 cursos. O processo " +
+    "exemplares, distribuídos em 32 áreas do conhecimento e relacionados a 14 cursos. O processo " +
     "não foi uma simples leitura de texto. Os relatórios quebram registros entre páginas, repetem " +
     "números de tombo e, em alguns casos, divergem entre a quantidade declarada de exemplares e a " +
     "quantidade efetivamente listada. A rotina de importação reconstrói o agrupamento, remove " +

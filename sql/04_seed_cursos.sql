@@ -13,6 +13,7 @@
 INSERT INTO curso (nome) VALUES
   ('Administração'),
   ('Análise e Desenvolvimento de Sistemas'),
+  ('Ciência da Computação'),
   ('Ciências Contábeis'),
   ('Direito'),
   ('Estética e Cosmética'),
@@ -33,6 +34,10 @@ INSERT INTO curso_area (curso_id, area_id)
 INSERT INTO curso_area (curso_id, area_id)
   SELECT c.id, a.id FROM curso c CROSS JOIN area a
    WHERE c.nome = 'Análise e Desenvolvimento de Sistemas' AND a.nome IN ('INFORMÁTICA', 'MATEMÁTICA', 'ESTATÍSTICA', 'ENGENHARIA', 'FÍSICA', 'ADMINISTRAÇÃO')
+  ON CONFLICT DO NOTHING;
+INSERT INTO curso_area (curso_id, area_id)
+  SELECT c.id, a.id FROM curso c CROSS JOIN area a
+   WHERE c.nome = 'Ciência da Computação' AND a.nome IN ('INFORMÁTICA', 'MATEMÁTICA', 'ESTATÍSTICA', 'ENGENHARIA', 'FÍSICA')
   ON CONFLICT DO NOTHING;
 INSERT INTO curso_area (curso_id, area_id)
   SELECT c.id, a.id FROM curso c CROSS JOIN area a

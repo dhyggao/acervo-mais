@@ -377,7 +377,7 @@
     livro: "M8 4h11v16H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z M5 17a3 3 0 0 1 3-3h11",
   };
   const ICONES = [
-    ["administracao", I.maleta], ["sistemas", I.monitor], ["informatica", I.monitor],
+    ["administracao", I.maleta], ["sistemas", I.monitor], ["computacao", I.monitor], ["informatica", I.monitor],
     ["contab", I.calculadora], ["direito", I.balanca], ["estetica", I.brilhos],
     ["fisioterapia", I.batimento], ["gastronomia", I.talheres], ["jornalismo", I.jornal],
     ["moda", I.tesoura], ["pedagogia", I.capelo], ["educacao", I.capelo],

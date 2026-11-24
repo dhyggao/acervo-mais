@@ -447,7 +447,11 @@ body{
 a{color:var(--azul-escuro)}
 
 /* ---------- Barra de acessibilidade e temas ---------- */
+/* a barra forma a propria camada, acima do cabecalho que vem depois dela: sem
+   isso, a lista de cores, que abre para baixo, pode ficar atras dos botoes
+   "Minha lista", "Gestao" e "Sair". Fica abaixo do link de pular (z 50). */
 .barraAcesso{
+  position:relative;z-index:20;
   background:var(--papel);border-bottom:1px solid var(--linha);
   padding:6px 0;font-size:13px;
 }
