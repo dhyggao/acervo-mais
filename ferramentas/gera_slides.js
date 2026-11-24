@@ -13,7 +13,11 @@ const pptxgen = require("pptxgenjs");
 const RAIZ = path.join(__dirname, "..");
 const TELAS = path.join(RAIZ, "documentos", "telas");
 const LOGO = path.join(RAIZ, "publico", "img", "ciesa.png");
-const SAIDA = path.join(RAIZ, "documentos", "Acervo-Mais-Apresentacao.pptx");
+/* --curta gera a versao de banca: so o que a ficha de avaliacao confere e o
+   roteiro da demonstracao. Os slides de detalhe ficam na versao completa, para
+   as perguntas. As duas saem do mesmo arquivo para nunca se contradizerem. */
+const CURTA = process.argv.includes("--curta");
+const SAIDA = path.join(RAIZ, "documentos", CURTA ? "Acervo-Mais-Apresentacao-curta.pptx" : "Acervo-Mais-Apresentacao.pptx");
 
 /* Paleta do CIESA: o navy domina, o verde institucional e o acento pontual. */
 const NAVY = "172B5F";
@@ -343,8 +347,81 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   s.addNotes("A bibliotecária que deu a entrevista deixou o CIESA durante o projeto; a validação foi feita com a que assumiu o setor. Por isso aparecem dois nomes.");
 }
 
+/* ==================================================== curta: o que oferece */
+if (CURTA) {
+  const s = novoSlide();
+  tituloSecao(s, "O que o Acervo+ oferece", "Para cada pessoa que usa a biblioteca");
+
+  const publicos = [
+    { t: "Alunos", d: "Saber pelo celular se o livro existe e quantos exemplares há, sem login.\nBuscar sem se preocupar com acento.\nNavegar pela área ou pelo curso.\nQR Code na estante.\nReservar com protocolo e retirar no balcão.\nLista de interesse." },
+    { t: "Professores", d: "Ver o que o acervo tem em cada área e curso antes de indicar bibliografia.\nConferir quantos exemplares existem para a turma.\nCom a biblioteca e as coordenações, usar a demanda não atendida para pedir compras." },
+    { t: "Biblioteca", d: "Painel com os números do acervo.\nFila de retirada: entregue ou cancelada.\nDashboard de buscas e demanda não atendida.\nRelatórios em CSV.\nImporta os PDFs que já emite.\nEtiquetas com QR Code.", destaque: true },
+    { t: "Qualquer pessoa", d: "Consulta pública, sem cadastro.\nFunciona no celular, no tablet e no computador.\nTamanho do texto, oito temas de cor e uso pelo teclado." },
+  ];
+  publicos.forEach((pb, i) => cartao(s, 0.7 + i * 3.04, 1.95, 2.88, 4.75, pb.t, pb.d, pb.destaque));
+  s.addNotes("Este slide responde “o que muda para quem usa”. Na demonstração, mostrar uma ação de cada coluna.");
+}
+
+/* ==================================================== curta: modos de busca */
+if (CURTA) {
+  const s = novoSlide();
+  tituloSecao(s, "Modos de busca", "Do jeito que a pessoa lembra do livro, o sistema encontra");
+  tela(s, "23-busca-atual.png", 0.7, 1.85, 7.3, 4.6, "Busca por “chaui”, sem acento: 9 publicações de Marilena Chauí");
+
+  marcador(s, 8.4, 2.0);
+  s.addText("Como dá para procurar", {
+    x: 8.75, y: 1.87, w: 4, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  });
+  itens(s, [
+    "Por título, autor, número do tombo ou código.",
+    "Sem acento e sem maiúscula.",
+    "Só um pedaço da palavra já basta.",
+    "Vários termos: todos precisam aparecer.",
+    "Filtro por curso e por área (32 áreas).",
+    "Ordenar por título, exemplares ou ano.",
+    "QR Code da estante abre a área direto.",
+  ], 8.75, 2.4, 3.9, 13.5, 4.4);
+  s.addNotes("Se perguntarem por que não ordena por relevância: a busca segue o modelo booleano, em que cada termo precisa aparecer. Isso está explicado no referencial teórico, com Baeza-Yates e Ribeiro-Neto.");
+}
+
+/* ==================================================== curta: roteiro da demonstracao */
+if (CURTA) {
+  const s = novoSlide();
+  tituloSecao(s, "Demonstração ao vivo", "O sistema funcionando, do celular do aluno ao balcão da biblioteca");
+
+  const passos = [
+    ["1", "Celular no QR Code", "Abrir o catálogo apontando a câmera."],
+    ["2", "Buscar “chaui”", "Sem acento, encontra Chauí."],
+    ["3", "Filtrar", "Por curso e por área do conhecimento."],
+    ["4", "Ficha do livro", "Exemplares e números de tombo."],
+    ["5", "Reservar", "Entrar e receber o protocolo."],
+    ["6", "Fila de retirada", "O protocolo chega ao balcão: “Entregue”."],
+    ["7", "Dashboard", "O que foi buscado e o que não foi encontrado."],
+    ["8", "Avaliar", "Quem quiser responde no próprio celular."],
+  ];
+  passos.forEach(([n, t, d], i) => {
+    const col = i % 4, lin = Math.floor(i / 4);
+    const x = 0.7 + col * 3.04, y = 2.0 + lin * 2.25;
+    const biblioteca = i >= 5 && i <= 6;
+    s.addShape(pres.ShapeType.roundRect, {
+      x, y, w: 2.88, h: 2.0, rectRadius: 0.12,
+      fill: { color: biblioteca ? NAVY : GELO }, line: { color: biblioteca ? NAVY : LINHA, width: 1 },
+    });
+    s.addShape(pres.ShapeType.ellipse, { x: x + 0.22, y: y + 0.22, w: 0.5, h: 0.5, fill: { color: VERDE }, line: { color: VERDE, width: 0 } });
+    s.addText(n, { x: x + 0.22, y: y + 0.27, w: 0.5, h: 0.4, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 16, bold: true, color: BRANCO, align: "center" });
+    s.addText(t, { x: x + 0.85, y: y + 0.25, w: 1.9, h: 0.45, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 15, bold: true, color: biblioteca ? BRANCO : NAVY, valign: "middle" });
+    s.addText(d, { x: x + 0.22, y: y + 0.9, w: 2.45, h: 0.95, isTextBox: true, margin: 0, valign: "top", fontFace: SANS, fontSize: 13, color: biblioteca ? "C6CFF0" : TINTA, lineSpacingMultiple: 1.15 });
+  });
+  s.addText("Claro: o que o aluno faz no celular · Escuro: o que a biblioteca vê no painel", {
+    x: 0.7, y: 6.6, w: 11.95, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, align: "center",
+  });
+  s.addNotes("Antes de começar: atalho “Acervo+ - compartilhar link” aberto, notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, usar o atalho “abrir sistema”: tudo funciona no notebook, só o celular fica de fora.");
+}
+
 /* ==================================================== 3. a solucao */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "A solução", "Catálogo público, com registro do que os alunos procuram");
   tela(s, "01-inicio.png", 0.7, 1.85, 6.5, 4.9);
@@ -366,7 +443,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 4. numeros */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "O acervo em números", "Dados reais, extraídos dos relatórios emitidos pela biblioteca");
 
@@ -412,7 +489,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 5. busca */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Busca que perdoa o erro", "Sem acento, sem maiúscula, e encontra até o que está escrito errado na fonte");
   tela(s, "03-busca.png", 0.7, 1.85, 7.6, 4.9);
@@ -432,7 +509,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 6. QR */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "QR Code em cada estante", "Sugestão da própria bibliotecária, na entrevista");
 
@@ -453,7 +530,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 7. reserva */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Reserva com protocolo", "O elo entre o pedido no celular e o atendimento no balcão");
   tela(s, "09-gestao-fila.png", 0.7, 1.9, 7.5, 3.6);
@@ -486,7 +563,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 8. entrada */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Entrada no sistema", "Uma conta por aluno, criada na mesma tela");
   tela(s, "16-login.png", 0.7, 1.85, 7.4, 4.6);
@@ -511,7 +588,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 9. sessao */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Sair é sair", "O computador da biblioteca é compartilhado");
   tela(s, "17-login-criar-conta.png", 0.7, 1.85, 6.6, 4.6);
@@ -536,7 +613,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 10. gestao */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Painel da biblioteca", "Dez seções, com acesso bloqueado no servidor");
   tela(s, "07-gestao-painel.png", 0.7, 1.85, 7.4, 4.5);
@@ -561,7 +638,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 11. relatorios */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "A resposta ao pedido da bibliotecária", "Demanda não atendida: o que os alunos procuram e o acervo não tem");
   tela(s, "12-gestao-relatorios.png", 0.7, 1.85, 7.6, 4.9);
@@ -581,7 +658,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== dashboard */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Dashboard de buscas", "A procura dos alunos em gráficos, para a biblioteca decidir o que comprar");
   tela(s, "18-dashboard.png", 0.7, 1.85, 7.6, 4.9, "Período “Tudo”: 45 buscas registradas, 75,6% encontraram algum título");
@@ -602,7 +679,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 12. acessibilidade */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Acessibilidade", "Oito temas de cor, tamanho de texto e navegação por teclado");
   tela(s, "06-tema-escuro.png", 0.7, 1.85, 7.4, 4.6);
@@ -623,7 +700,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 13. importacao */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "De 33 PDFs a um banco pesquisável", "A importação presta contas do que leu");
   tela(s, "11-gestao-importacao.png", 0.7, 1.85, 7.3, 4.5);
@@ -644,7 +721,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 14. decisoes */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Três decisões que valem explicar", "Onde o dado real contrariou o projeto inicial");
 
@@ -693,7 +770,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== front-end e back-end */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Front-end e back-end", "Quem faz o quê, e onde cada parte mora no projeto");
 
@@ -723,7 +800,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== caminho de uma busca */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "O caminho de uma busca", "O que acontece entre o clique do aluno e a lista na tela");
 
@@ -769,7 +846,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== API e JSON */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "O que é a API e o que é JSON", "Respostas reais do Acervo+, copiadas do sistema em funcionamento");
 
@@ -826,7 +903,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== rotas da API */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "As rotas da API", "31 rotas em 9 arquivos, todas sob o prefixo /api. O bloqueio é feito no servidor");
 
@@ -870,7 +947,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== banco */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Banco de dados", "13 tabelas no PostgreSQL 17, em UTF-8 para guardar acentos sem perda");
 
@@ -899,7 +976,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 15. arquitetura */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Arquitetura", "Três camadas, sem o navegador falar direto com o banco");
 
@@ -1084,7 +1161,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== 16. limitacoes */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Limitações e próximos passos", "O que falta não se resolve escrevendo mais código");
 
@@ -1120,7 +1197,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== perguntas: seguranca */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Se perguntarem: segurança", "Respostas curtas, todas conferidas no código");
 
@@ -1137,7 +1214,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== perguntas: projeto */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Se perguntarem: o projeto", "Respostas curtas sobre dados, limites e futuro");
 
@@ -1154,7 +1231,7 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
 }
 
 /* ==================================================== perguntas: extensao */
-{
+if (!CURTA) {
   const s = novoSlide();
   tituloSecao(s, "Se perguntarem: a extensão", "Respostas curtas sobre comunidade, avaliação e impacto");
 
