@@ -436,7 +436,7 @@ body{
 }
 
 .pulaLink{
-  position:absolute;left:-9999px;top:0;z-index:50;
+  position:absolute;left:-9999px;top:0;z-index:1001;
   background:var(--azul);color:var(--sobre-acento);padding:10px 16px;
   border-radius:0 0 var(--raio-p) 0;text-decoration:none;font-weight:700;
 }
@@ -449,9 +449,9 @@ a{color:var(--azul-escuro)}
 /* ---------- Barra de acessibilidade e temas ---------- */
 /* a barra forma a propria camada, acima do cabecalho que vem depois dela: sem
    isso, a lista de cores, que abre para baixo, pode ficar atras dos botoes
-   "Minha lista", "Gestao" e "Sair". Fica abaixo do link de pular (z 50). */
+   "Minha lista", "Gestao" e "Sair". Fica abaixo so do link de pular (1001). */
 .barraAcesso{
-  position:relative;z-index:20;
+  position:relative;z-index:1000;
   background:var(--papel);border-bottom:1px solid var(--linha);
   padding:6px 0;font-size:13px;
 }
