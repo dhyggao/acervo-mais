@@ -385,41 +385,6 @@ if (CURTA) {
   s.addNotes("Se perguntarem por que não ordena por relevância: a busca segue o modelo booleano, em que cada termo precisa aparecer. Isso está explicado no referencial teórico, com Baeza-Yates e Ribeiro-Neto.");
 }
 
-/* ==================================================== curta: roteiro da demonstracao */
-if (CURTA) {
-  const s = novoSlide();
-  tituloSecao(s, "Demonstração ao vivo", "O sistema funcionando, do celular do aluno ao balcão da biblioteca");
-
-  const passos = [
-    ["1", "Celular no QR Code", "Abrir o catálogo apontando a câmera."],
-    ["2", "Buscar “chaui”", "Sem acento, encontra Chauí."],
-    ["3", "Filtrar", "Por curso e por área do conhecimento."],
-    ["4", "Ficha do livro", "Exemplares e números de tombo."],
-    ["5", "Reservar", "Entrar e receber o protocolo."],
-    ["6", "Fila de retirada", "O protocolo chega ao balcão: “Entregue”."],
-    ["7", "Dashboard", "O que foi buscado e o que não foi encontrado."],
-    ["8", "Avaliar", "Quem quiser responde no próprio celular."],
-  ];
-  passos.forEach(([n, t, d], i) => {
-    const col = i % 4, lin = Math.floor(i / 4);
-    const x = 0.7 + col * 3.04, y = 2.0 + lin * 2.25;
-    const biblioteca = i >= 5 && i <= 6;
-    s.addShape(pres.ShapeType.roundRect, {
-      x, y, w: 2.88, h: 2.0, rectRadius: 0.12,
-      fill: { color: biblioteca ? NAVY : GELO }, line: { color: biblioteca ? NAVY : LINHA, width: 1 },
-    });
-    s.addShape(pres.ShapeType.ellipse, { x: x + 0.22, y: y + 0.22, w: 0.5, h: 0.5, fill: { color: VERDE }, line: { color: VERDE, width: 0 } });
-    s.addText(n, { x: x + 0.22, y: y + 0.27, w: 0.5, h: 0.4, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 16, bold: true, color: BRANCO, align: "center" });
-    s.addText(t, { x: x + 0.85, y: y + 0.25, w: 1.9, h: 0.45, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 15, bold: true, color: biblioteca ? BRANCO : NAVY, valign: "middle" });
-    s.addText(d, { x: x + 0.22, y: y + 0.9, w: 2.45, h: 0.95, isTextBox: true, margin: 0, valign: "top", fontFace: SANS, fontSize: 13, color: biblioteca ? "C6CFF0" : TINTA, lineSpacingMultiple: 1.15 });
-  });
-  s.addText("Claro: o que o aluno faz no celular · Escuro: o que a biblioteca vê no painel", {
-    x: 0.7, y: 6.6, w: 11.95, h: 0.4, isTextBox: true, margin: 0,
-    fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, align: "center",
-  });
-  s.addNotes("Antes de começar: atalho “Acervo+ - compartilhar link” aberto, notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, usar o atalho “abrir sistema”: tudo funciona no notebook, só o celular fica de fora.");
-}
-
 /* ==================================================== 3. a solucao */
 if (!CURTA) {
   const s = novoSlide();
@@ -1247,6 +1212,69 @@ if (!CURTA) {
   s.addNotes("Base normativa: Resolução CNE/CES nº 7/2018, art. 7º. Se pedirem a política de extensão do CIESA, dizer que o projeto seguiu a resolução nacional e a orientação da professora.");
 }
 
+/* ==================================================== curta: roteiro da demonstracao */
+if (CURTA) {
+  const s = novoSlide();
+  tituloSecao(s, "Demonstração ao vivo", "O sistema funcionando, do celular do aluno ao balcão da biblioteca");
+
+  const passos = [
+    ["1", "Celular no QR Code", "Abrir o catálogo apontando a câmera."],
+    ["2", "Buscar “chaui”", "Sem acento, encontra Chauí."],
+    ["3", "Filtrar", "Por curso e por área do conhecimento."],
+    ["4", "Ficha do livro", "Exemplares e números de tombo."],
+    ["5", "Reservar", "Entrar e receber o protocolo."],
+    ["6", "Fila de retirada", "O protocolo chega ao balcão: “Entregue”."],
+    ["7", "Dashboard", "O que foi buscado e o que não foi encontrado."],
+    ["8", "Avaliar", "Quem quiser responde no próprio celular."],
+  ];
+  passos.forEach(([n, t, d], i) => {
+    const col = i % 4, lin = Math.floor(i / 4);
+    const x = 0.7 + col * 3.04, y = 2.0 + lin * 2.25;
+    const biblioteca = i >= 5 && i <= 6;
+    s.addShape(pres.ShapeType.roundRect, {
+      x, y, w: 2.88, h: 2.0, rectRadius: 0.12,
+      fill: { color: biblioteca ? NAVY : GELO }, line: { color: biblioteca ? NAVY : LINHA, width: 1 },
+    });
+    s.addShape(pres.ShapeType.ellipse, { x: x + 0.22, y: y + 0.22, w: 0.5, h: 0.5, fill: { color: VERDE }, line: { color: VERDE, width: 0 } });
+    s.addText(n, { x: x + 0.22, y: y + 0.27, w: 0.5, h: 0.4, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 16, bold: true, color: BRANCO, align: "center" });
+    s.addText(t, { x: x + 0.85, y: y + 0.25, w: 1.9, h: 0.45, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 15, bold: true, color: biblioteca ? BRANCO : NAVY, valign: "middle" });
+    s.addText(d, { x: x + 0.22, y: y + 0.9, w: 2.45, h: 0.95, isTextBox: true, margin: 0, valign: "top", fontFace: SANS, fontSize: 13, color: biblioteca ? "C6CFF0" : TINTA, lineSpacingMultiple: 1.15 });
+  });
+  s.addText("Claro: o que o aluno faz no celular · Escuro: o que a biblioteca vê no painel", {
+    x: 0.7, y: 6.6, w: 11.95, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, align: "center",
+  });
+  s.addNotes("Antes de começar: atalho “Acervo+ - compartilhar link” aberto, notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, usar o atalho “abrir sistema”: tudo funciona no notebook, só o celular fica de fora.");
+}
+
+/* ==================================================== curta: chamada para o sistema */
+if (CURTA) {
+  const s = novoSlide();
+  s.background = { color: NAVY_FUNDO };
+  marcador(s, 1.0, 1.75);
+  s.addText("DEMONSTRAÇÃO AO VIVO", {
+    x: 1.35, y: 1.6, w: 8, h: 0.45, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 15, bold: true, color: VERDE, charSpacing: 2,
+  });
+  s.addText("Agora, o Acervo+ funcionando.", {
+    x: 1.0, y: 2.3, w: 11.3, h: 1.2, isTextBox: true, margin: 0,
+    fontFace: SERIF, fontSize: 46, bold: true, color: BRANCO,
+  });
+  s.addText("Vamos abrir o sistema para um teste visual. Peguem o celular: o QR Code vai aparecer na tela, e quem quiser pode procurar um livro junto com a gente.", {
+    x: 1.0, y: 3.75, w: 10.3, h: 1.1, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 19, color: "C6CFF0", lineSpacingMultiple: 1.2,
+  });
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 1.0, y: 5.3, w: 11.3, h: 0.95, rectRadius: 0.12,
+    fill: { color: "16285A" }, line: { color: "2C4486", width: 1 },
+  });
+  s.addText("Celular: buscar, filtrar e reservar   ·   Notebook: fila de retirada e dashboard   ·   No fim: “Avalie o Acervo+”", {
+    x: 1.25, y: 5.38, w: 10.8, h: 0.8, isTextBox: true, margin: 0, valign: "middle", align: "center",
+    fontFace: SANS, fontSize: 15, bold: true, color: BRANCO,
+  });
+  s.addNotes("Agora trocar para o sistema (Alt+Tab). Mostrar primeiro a janela preta do “compartilhar link”, com o QR Code, para a banca apontar o celular. Depois seguir os 8 passos do slide anterior no navegador. Ao terminar, voltar à apresentação no slide final, para as perguntas.");
+}
+
 /* ==================================================== 17. fechamento */
 {
   const s = novoSlide();
@@ -1266,7 +1294,7 @@ if (!CURTA) {
     x: 1.35, y: 5.22, w: 11, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 13, color: "8E9BC8",
   });
-  s.addText("Obrigado.", {
+  s.addText(CURTA ? "Obrigado. Perguntas?" : "Obrigado.", {
     x: 1.0, y: 6.0, w: 5, h: 0.5, isTextBox: true, margin: 0,
     fontFace: SERIF, fontSize: 22, bold: true, color: VERDE,
   });
