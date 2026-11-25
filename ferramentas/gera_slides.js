@@ -289,20 +289,26 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
     "A consulta não pede cadastro nem login, para alcançar esse público.", true);
   tela(s, "21-biblioteca-estantes.jpg", 8.85, 1.95, 3.8, 2.4, "Biblioteca do CIESA: as estantes por assunto");
 
-  s.addShape(pres.ShapeType.roundRect, {
-    x: 0.7, y: 4.95, w: 11.95, h: 1.95, rectRadius: 0.12,
-    fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
-  });
-  s.addText([
-    { text: "Objetivo geral: ", options: { bold: true } },
-    { text: "ampliar o acesso da comunidade ao acervo físico da biblioteca do CIESA por meio de um sistema de consulta pública construído a partir dos relatórios da própria biblioteca.", options: { breakLine: true } },
-    { text: "ODS da ONU: ", options: { bold: true } },
-    { text: "4, Educação de Qualidade, e 10, Redução das Desigualdades: o ganho é maior para quem estuda à noite e trabalha de dia.", options: { breakLine: true } },
-    { text: "Base: ", options: { bold: true } },
-    { text: "Resolução CNE/CES nº 7/2018, art. 7º: extensão envolve comunidades externas às instituições de ensino superior." },
-  ], {
-    x: 1.0, y: 5.08, w: 11.4, h: 1.7, isTextBox: true, margin: 0, valign: "middle",
-    fontFace: SANS, fontSize: 13, color: "1F4D2A", lineSpacingMultiple: 1.15, paraSpaceAfter: 4,
+  /* tres perguntas curtas, uma por cartao: lidas de longe, numa banca */
+  const respostas = [
+    { t: "O que queremos", d: "Que qualquer pessoa encontre os livros físicos da biblioteca pelo celular, usando os relatórios que a própria biblioteca já tem." },
+    { t: "Quem ganha mais", d: "Quem estuda à noite e trabalha de dia.\nODS 4: educação de qualidade.\nODS 10: menos desigualdade." },
+    { t: "Por que é extensão", d: "A regra nacional (Resolução CNE/CES nº 7/2018) pede que o projeto alcance pessoas de fora da faculdade. Por isso a consulta é aberta." },
+  ];
+  respostas.forEach((r, i) => {
+    const x = 0.7 + i * 4.03;
+    s.addShape(pres.ShapeType.roundRect, {
+      x, y: 4.95, w: 3.89, h: 2.0, rectRadius: 0.12,
+      fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
+    });
+    s.addText(r.t, {
+      x: x + 0.25, y: 5.08, w: 3.4, h: 0.4, isTextBox: true, margin: 0,
+      fontFace: SANS, fontSize: 15, bold: true, color: "1F6E30",
+    });
+    s.addText(r.d, {
+      x: x + 0.25, y: 5.52, w: 3.4, h: 1.35, isTextBox: true, margin: 0, valign: "top",
+      fontFace: SANS, fontSize: 12.5, color: TINTA, lineSpacingMultiple: 1.15,
+    });
   });
   s.addNotes("Se perguntarem por que a biblioteca conta: ela integra o CIESA, mas é externa ao curso e à equipe, e atua como parceira e mediadora, porque é ela quem atende o público. O público externo, no sentido da resolução, são as pessoas sem vínculo com o CIESA, e a participação delas é medida no questionário, que pergunta o vínculo de cada um.");
 }
