@@ -244,36 +244,60 @@ function cartao(slide, x, y, w, h, titulo, corpo, destaque = false) {
   const s = novoSlide();
   tituloSecao(s, "O problema", "Levantado em entrevista com a bibliotecária Mara Bacury");
 
+  /* a fala da bibliotecaria e a prova; os dois cartoes sao o problema; a
+     faixa de baixo liga os dois a solucao. Le-se da esquerda para a direita
+     e de cima para baixo, na ordem em que se explica. */
   s.addShape(pres.ShapeType.roundRect, {
-    x: 0.7, y: 1.9, w: 6.1, h: 4.3, rectRadius: 0.12,
+    x: 0.7, y: 1.9, w: 5.6, h: 4.15, rectRadius: 0.12,
     fill: { color: GELO }, line: { color: LINHA, width: 1 },
   });
-  s.addText('"A procura pelo acervo é espontânea e nem sempre conseguimos obter um retorno sistemático dos usuários."', {
-    x: 1.05, y: 2.3, w: 5.4, h: 1.5, isTextBox: true, margin: 0,
-    fontFace: SERIF, fontSize: 19, italic: true, color: NAVY, lineSpacingMultiple: 1.15,
+  s.addText("O que a biblioteca nos disse", {
+    x: 1.05, y: 2.1, w: 4.9, h: 0.4, isTextBox: true, margin: 0,
+    fontFace: SANS, fontSize: 14, bold: true, color: MUDO,
   });
-  s.addText("Mara Bacury, bibliotecária do CIESA", {
-    x: 1.05, y: 3.9, w: 5.4, h: 0.35, isTextBox: true, margin: 0,
+  s.addText('"A procura pelo acervo é espontânea e nem sempre conseguimos obter um retorno sistemático dos usuários."', {
+    x: 1.05, y: 2.6, w: 4.9, h: 2.1, isTextBox: true, margin: 0, valign: "top",
+    fontFace: SERIF, fontSize: 20, italic: true, color: NAVY, lineSpacingMultiple: 1.15,
+  });
+  s.addText("Mara Bacury, bibliotecária do CIESA, em entrevista", {
+    x: 1.05, y: 5.35, w: 4.9, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 12, color: MUDO,
   });
-  s.addText("Dificuldade relatada: identificar de forma precisa quais livros os alunos mais precisam, sem uma ferramenta digital que registre essa procura.", {
-    x: 1.05, y: 4.5, w: 5.4, h: 1.3, isTextBox: true, margin: 0,
-    fontFace: SANS, fontSize: 14, color: TINTA, lineSpacingMultiple: 1.2,
+
+  const problemas = [
+    { n: "1", t: "Achar o livro que existe", d: "O acervo só aparece em PDFs ou no balcão. O aluno não sabe se o livro está lá antes de ir.", y: 1.9 },
+    { n: "2", t: "Saber o livro que falta", d: "Ninguém registra o que foi procurado e não encontrado. A biblioteca compra sem esse dado.", y: 4.0 },
+  ];
+  problemas.forEach((p) => {
+    s.addShape(pres.ShapeType.roundRect, {
+      x: 6.55, y: p.y, w: 6.1, h: 2.05, rectRadius: 0.12,
+      fill: { color: BRANCO }, line: { color: LINHA, width: 1 },
+    });
+    s.addShape(pres.ShapeType.ellipse, { x: 6.8, y: p.y + 0.25, w: 0.55, h: 0.55, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
+    s.addText(p.n, { x: 6.8, y: p.y + 0.3, w: 0.55, h: 0.45, isTextBox: true, margin: 0, fontFace: SANS, fontSize: 18, bold: true, color: BRANCO, align: "center" });
+    s.addText(p.t, { x: 7.55, y: p.y + 0.27, w: 4.9, h: 0.5, isTextBox: true, margin: 0, valign: "middle", fontFace: SANS, fontSize: 18, bold: true, color: NAVY });
+    s.addText(p.d, { x: 7.55, y: p.y + 0.9, w: 4.9, h: 1.05, isTextBox: true, margin: 0, valign: "top", fontFace: SANS, fontSize: 14, color: TINTA, lineSpacingMultiple: 1.15 });
   });
 
-  marcador(s, 7.35, 2.05);
-  s.addText("Dois problemas ligados", {
-    x: 7.7, y: 1.92, w: 5, h: 0.4, isTextBox: true, margin: 0,
-    fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
+  s.addShape(pres.ShapeType.roundRect, {
+    x: 0.7, y: 6.3, w: 11.95, h: 0.85, rectRadius: 0.12,
+    fill: { color: "F7FAF7" }, line: { color: "C5E9CE", width: 1 },
   });
-  itens(s, [
-    "Localizar o que existe: o acervo só é conhecido por PDFs ou no balcão, e o aluno não sabe se o livro está lá antes de ir.",
-    "Identificar o que falta: a biblioteca não sabe o que foi procurado e não encontrado, e decide compras sem esse dado.",
-    "O que liga os dois: toda procura se perde, encontrando ou não o livro.",
-    "A resposta: uma consulta que acha o livro e, a cada busca, registra a demanda.",
-  ], 7.7, 2.45, 4.95, 13.5, 3.8);
+  s.addText([
+    { text: "O que liga os dois: ", options: { bold: true } },
+    { text: "toda procura se perde. O Acervo+ acha o livro e, a cada busca, registra o que a comunidade quer." },
+  ], {
+    x: 1.0, y: 6.35, w: 11.4, h: 0.75, isTextBox: true, margin: 0, valign: "middle", align: "center",
+    fontFace: SANS, fontSize: 15, color: "1F6E30",
+  });
 
-  s.addNotes("O problema não é falta de acervo: é falta de visibilidade sobre um acervo que a instituição já possui, e falta de registro da demanda. Na entrevista, a bibliotecária citou como principal desafio a defasagem do acervo e, como maior dificuldade, saber quais livros os alunos mais precisam. O sistema resolve as duas pontas: localiza o que existe e registra o que foi procurado.");
+  s.addNotes(
+    "COMO FALAR (uns 40 segundos):\n" +
+    "1. Comece pela esquerda: “Antes de programar, fomos à biblioteca. A bibliotecária nos disse que a procura pelo acervo é espontânea e que eles não sabem o que os alunos procuram.”\n" +
+    "2. Cartão 1: “O primeiro problema é achar o livro que já existe: o acervo só aparece em PDFs ou no balcão, e o aluno vai até a biblioteca sem saber se o livro está lá.”\n" +
+    "3. Cartão 2: “O segundo é saber o livro que falta: quando o aluno não encontra, ninguém fica sabendo, e a biblioteca compra sem esse dado.”\n" +
+    "4. Faixa verde: “Os dois têm a mesma causa: a procura se perde. Por isso o Acervo+ faz as duas coisas: ajuda a achar o livro e, a cada busca, registra o que a comunidade quer.”\n" +
+    "Se perguntarem: o problema não é falta de livro, é falta de visibilidade sobre o que a biblioteca já tem e falta de registro do que falta.");
 }
 
 /* ==================================================== para quem e o projeto */
