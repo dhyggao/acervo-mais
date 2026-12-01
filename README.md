@@ -1,8 +1,16 @@
 # Acervo+
 
 Sistema de consulta ao acervo **físico** da biblioteca do Centro Universitário de
-Ensino Superior do Amazonas (CIESA), desenvolvido no Projeto Integrador do curso
-de Análise e Desenvolvimento de Sistemas.
+Ensino Superior do Amazonas (CIESA), desenvolvido no Projeto Integrador e no
+Projeto de Extensão do curso de Análise e Desenvolvimento de Sistemas.
+
+## Equipe
+
+- **José Lima da Mota Neto**
+- **Rodrigo Miranda Braga**
+
+Acadêmicos do curso de Análise e Desenvolvimento de Sistemas do CIESA, Manaus,
+2026.
 
 Não substitui a plataforma Minha Biblioteca, que é o acervo digital contratado
 pela instituição. O Acervo+ cobre o acervo físico, que é outro conjunto de obras
@@ -90,16 +98,14 @@ apresentação, abra o site alguns minutos antes. Uma implantação pelo CIESA
 pediria domínio próprio, plano sem suspensão, cópia de segurança periódica e um
 responsável pela manutenção.
 
-## Levar para outro computador
+## Instalar em outro computador (Windows)
 
-Para rodar em outra máquina, por exemplo o notebook da apresentação, veja
-`LEVAR-PARA-O-NOTEBOOK.md`. O script `preparar-computador.ps1` instala Node e
-PostgreSQL, instala as dependências, restaura o banco a partir do backup mais
-recente em `backups/` e cria o administrador. A pasta `backups/` não vai para o
-GitHub, porque a cópia do banco tem dados pessoais: ela viaja por pendrive.
-
-O backup traz os 3.815 títulos já prontos, então não é preciso levar os 33 PDFs
-nem esperar a importação rodar na hora.
+Num computador novo, dois cliques em `INSTALAR.bat` abrem o
+`preparar-computador.ps1` como administrador. Ele instala Node e PostgreSQL,
+instala as dependências, restaura o banco a partir do backup mais recente em
+`backups/` e cria o administrador. A pasta `backups/` não vai para o GitHub,
+porque a cópia do banco tem dados pessoais; sem ela, o banco é montado com os
+comandos da seção [Como subir](#como-subir).
 
 ## Como importar as listas da biblioteca
 

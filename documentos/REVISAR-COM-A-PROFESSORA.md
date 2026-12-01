@@ -117,9 +117,8 @@ Vale mencionar na apresentação, porque é pergunta provável da banca:
 - [ ] **O manual técnico** (`Acervo-Mais-Documentacao.docx`) ainda descreve a
       tela de login antiga. Ele não faz parte da entrega no formato do modelo,
       mas, se for anexado, precisa ser regerado.
-- [ ] **Testar o acesso pelo celular** na rede do CIESA antes do dia, conforme a
-      seção "Acesso pelo celular" do `LEVAR-PARA-O-NOTEBOOK.md`. Se a rede
-      isolar os aparelhos, o plano B é o ponto de acesso do celular.
+- [x] **Acesso pelo celular**: resolvido pela hospedagem, que abre em qualquer
+      rede, sem depender do computador da equipe.
 
 ---
 

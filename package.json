@@ -2,6 +2,10 @@
   "name": "acervo-mais",
   "version": "1.0.0",
   "description": "Consulta ao acervo fisico da biblioteca do CIESA",
+  "contributors": [
+    "José Lima da Mota Neto",
+    "Rodrigo Miranda Braga"
+  ],
   "private": true,
   "type": "commonjs",
   "engines": {
