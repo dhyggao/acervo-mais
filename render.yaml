@@ -20,6 +20,10 @@ services:
         value: production
       - key: DB_SSL
         value: "1"
+      # o Neon trabalha em GMT: sem isso, reservas e avaliacoes apareceriam
+      # com quatro horas a mais que o relogio de Manaus
+      - key: DB_FUSO
+        value: America/Manaus
       - key: SESSAO_SEGREDO
         generateValue: true
       - key: SESSAO_HORAS

@@ -4,10 +4,12 @@
  * Acervo+ : servidor HTTP.
  *
  * Sobe com:  npm start
- * Endereco:  http://localhost:3000
+ * Endereco:  http://localhost:3000 (local)
+ *            https://acervo-ciesa.onrender.com (hospedado, ver render.yaml)
  *
- * O servidor e local. Ele serve os arquivos de publico/ e responde a API em
- * /api. Nao ha nenhuma chamada para fora da maquina.
+ * Ele serve os arquivos de publico/ e responde a API em /api. A unica conexao
+ * para fora e com o banco, quando DATABASE_URL aponta para um banco hospedado;
+ * o servidor nao chama nenhum outro servico.
  */
 
 require("dotenv").config();

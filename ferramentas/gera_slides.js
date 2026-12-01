@@ -18,6 +18,9 @@ const LOGO = path.join(RAIZ, "publico", "img", "ciesa.png");
    as perguntas. As duas saem do mesmo arquivo para nunca se contradizerem. */
 const CURTA = process.argv.includes("--curta");
 const SAIDA = path.join(RAIZ, "documentos", CURTA ? "Acervo-Mais-Apresentacao-curta.pptx" : "Acervo-Mais-Apresentacao.pptx");
+/* endereco do sistema hospedado (Render, com o banco no Neon): vai no QR Code
+   do slide que abre a demonstracao */
+const SITE = "https://acervo-ciesa.onrender.com";
 
 /* Paleta do CIESA: o navy domina, o verde institucional e o acento pontual. */
 const NAVY = "172B5F";
@@ -1013,7 +1016,7 @@ if (!CURTA) {
     x: 0.9, y: 5.55, w: 11.55, h: 0.6, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 14, color: MUDO, align: "center", italic: true,
   });
-  s.addNotes("O sistema roda localmente: localhost só existe na máquina que executa o servidor. Para outras pessoas testarem, um túnel gratuito cria um link público temporário que aponta para esse computador.");
+  s.addNotes("No computador da equipe, localhost só existe na máquina que executa o servidor; nos primeiros testes, um túnel gratuito criou um link temporário para ela. Hoje o mesmo servidor está hospedado no Render, com o banco no Neon, em endereço fixo: acervo-ciesa.onrender.com.");
 }
 
 /* ==================================================== validacao */
@@ -1100,7 +1103,7 @@ if (!CURTA) {
   tituloSecao(s, "Testado por outras pessoas, ajustado pelos testes", "Como o sistema saiu do computador da equipe para o celular de quem testou");
 
   cartao(s, 0.7, 1.9, 3.85, 4.2, "Link público temporário",
-    "O sistema roda no computador da equipe.\n" +
+    "Nos primeiros testes, o sistema rodava no computador da equipe.\n" +
     "Um túnel gratuito (Cloudflare, ou localhost.run como reserva) cria um link que abre em qualquer celular.\n" +
     "Um atalho de dois cliques liga tudo e copia a mensagem pronta para o WhatsApp, com QR Code.");
   cartao(s, 4.75, 1.9, 3.85, 4.2, "O problema no teste",
@@ -1121,7 +1124,7 @@ if (!CURTA) {
 /* ==================================================== resultados */
 {
   const s = novoSlide();
-  tituloSecao(s, "Resultados: o que já foi alcançado e o que se espera", "Funcional em demonstração não é o mesmo que implantado");
+  tituloSecao(s, "Resultados: o que já foi alcançado e o que se espera", "Publicado para testes não é o mesmo que implantado pelo CIESA");
 
   s.addShape(pres.ShapeType.roundRect, {
     x: 0.7, y: 1.95, w: 5.9, h: 4.75, rectRadius: 0.12,
@@ -1133,9 +1136,9 @@ if (!CURTA) {
   });
   itens(s, [
     "Base com 3.815 títulos e 12.240 exemplares, com as falhas dos relatórios documentadas.",
-    "Sistema funcional em ambiente de demonstração: consulta, reserva, painel, dashboard e avaliação.",
+    "Sistema funcional e publicado: consulta, reserva, painel, dashboard e avaliação.",
     "Validação assinada pela bibliotecária responsável.",
-    "Testado por link público, no celular, e ajustado a partir dos testes.",
+    "No ar em endereço fixo, acervo-ciesa.onrender.com, testado no celular e ajustado.",
   ], 1.05, 2.8, 5.2, 13.5, 3.8);
 
   s.addShape(pres.ShapeType.roundRect, {
@@ -1150,9 +1153,9 @@ if (!CURTA) {
     "Alunos consultando o acervo antes de ir à biblioteca.",
     "A biblioteca decidindo compras pela demanda não atendida.",
     "QR Codes nas estantes levando à área certa do catálogo.",
-    "Uso pelo público externo, quando houver endereço fixo.",
+    "Uso pelo público externo, no endereço definido pela instituição.",
   ], 7.1, 2.8, 5.2, 13.5, 3.8);
-  s.addNotes("Hoje o sistema roda no computador da equipe e é aberto por link temporário. Ainda não está implantado pelo CIESA: endereço fixo e responsável pela manutenção são decisões da instituição.");
+  s.addNotes("Hoje o sistema está no ar em acervo-ciesa.onrender.com, num plano gratuito (aplicação no Render, banco no Neon), e abre sem o computador da equipe. Ainda não está implantado pelo CIESA: domínio próprio, cópia de segurança e responsável pela manutenção são decisões da instituição.");
 }
 
 /* ==================================================== 16. limitacoes */
@@ -1183,7 +1186,7 @@ if (!CURTA) {
     fontFace: SANS, fontSize: 17, bold: true, color: NAVY,
   });
   itens(s, [
-    "Hospedar em endereço fixo, o que dá destino aos QR Codes e dispensa o computador da equipe.",
+    "Levar a hospedagem para a instituição: domínio próprio, cópia de segurança e responsável.",
     "Concluir a coleta de avaliações e ajustar o sistema a partir delas.",
     "Solicitar relatório de circulação: a tabela já existe, vazia.",
     "Obter a bibliografia por curso das coordenações.",
@@ -1217,9 +1220,9 @@ if (!CURTA) {
     ["De onde vêm os dados?", "De 33 relatórios em PDF emitidos pela biblioteca, entre 25/07/2025 e 02/03/2026."],
     ["Por que mais linhas que exemplares?", "Os relatórios repetem o mesmo tombo: 15.087 linhas viram 12.240 exemplares distintos."],
     ["Mostra se o livro está disponível?", "Não. Os relatórios não trazem empréstimo. A reserva é um pedido; o balcão confere."],
-    ["Está na internet?", "Não de forma fixa. Roda no computador da equipe e, nos testes, abre por link temporário."],
+    ["Está na internet?", "Sim, em acervo-ciesa.onrender.com, em plano gratuito. Ainda não é uma implantação oficial do CIESA."],
     ["Por que PostgreSQL?", "É o banco das disciplinas e o oferecido por hospedagens gratuitas. A migração conferiu cada tabela."],
-    ["O que falta?", "Endereço fixo, situação de empréstimo e bibliografia por curso, que dependem da instituição."],
+    ["O que falta?", "Hospedagem institucional, situação de empréstimo e bibliografia por curso, que dependem do CIESA."],
     ["Quem pediu isso?", "A bibliotecária Mara Bacury, em entrevista; a validação foi com Sônia Gaspar, que assumiu o setor."],
   ], 0.7, 1.9, [3.7, 8.25], 12.5, 0.6);
   s.addNotes("Se a pergunta fugir dessa lista, o manual técnico Acervo-Mais-Documentacao.docx e o artigo têm o detalhe.");
@@ -1274,7 +1277,23 @@ if (CURTA) {
     x: 0.7, y: 6.6, w: 11.95, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, align: "center",
   });
-  s.addNotes("Antes de começar: atalho “Acervo+ - compartilhar link” aberto, notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, usar o atalho “abrir sistema”: tudo funciona no notebook, só o celular fica de fora.");
+  s.addNotes("Antes de começar: abrir acervo-ciesa.onrender.com no navegador uns minutos antes (o plano gratuito dorme e leva cerca de 50 segundos para acordar), notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, usar o atalho “abrir sistema”: tudo funciona no notebook, com o banco local, e só o celular fica de fora.");
+}
+
+/* PNG do QR Code em data URL. A biblioteca qrcode so gera imagem de forma
+   assincrona, e este gerador monta os slides em sequencia: roda num processo
+   a parte, como a consulta ao banco. Sem a biblioteca, o slide sai sem o QR. */
+function qrCodePng(texto) {
+  const codigo = `require("qrcode").toDataURL(${JSON.stringify(texto)}, {
+    errorCorrectionLevel: "M", margin: 2, width: 600,
+    color: { dark: "#0E1B3DFF", light: "#FFFFFFFF" },
+  }).then((u) => process.stdout.write(u));`;
+  try {
+    return require("node:child_process").execFileSync(process.execPath, ["-e", codigo],
+      { cwd: RAIZ, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 15000 });
+  } catch (e) {
+    return null;
+  }
 }
 
 /* ==================================================== curta: chamada para o sistema */
@@ -1290,10 +1309,19 @@ if (CURTA) {
     x: 1.0, y: 2.3, w: 11.3, h: 1.2, isTextBox: true, margin: 0,
     fontFace: SERIF, fontSize: 46, bold: true, color: BRANCO,
   });
-  s.addText("Vamos abrir o sistema para um teste visual. Peguem o celular: o QR Code vai aparecer na tela, e quem quiser pode procurar um livro junto com a gente.", {
+  s.addText("Vamos abrir o sistema para um teste visual. Peguem o celular e apontem para o QR Code: quem quiser pode procurar um livro junto com a gente.", {
     x: 1.0, y: 3.75, w: 10.3, h: 1.1, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 19, color: "C6CFF0", lineSpacingMultiple: 1.2,
   });
+  /* QR Code fixo para o site hospedado: a banca aponta o celular para o slide */
+  const qr = qrCodePng(SITE);
+  if (qr) {
+    s.addImage({ data: qr, x: 10.67, y: 1.33, w: 1.83, h: 1.83, altText: "QR Code que abre " + SITE });
+    s.addText(SITE.replace("https://", ""), {
+      x: 10.25, y: 3.22, w: 2.67, h: 0.3, isTextBox: true, margin: 0, align: "center",
+      fontFace: SANS, fontSize: 12, color: "C6CFF0",
+    });
+  }
   s.addShape(pres.ShapeType.roundRect, {
     x: 1.0, y: 5.3, w: 11.3, h: 0.95, rectRadius: 0.12,
     fill: { color: "16285A" }, line: { color: "2C4486", width: 1 },
@@ -1302,7 +1330,7 @@ if (CURTA) {
     x: 1.25, y: 5.38, w: 10.8, h: 0.8, isTextBox: true, margin: 0, valign: "middle", align: "center",
     fontFace: SANS, fontSize: 15, bold: true, color: BRANCO,
   });
-  s.addNotes("Agora trocar para o sistema (Alt+Tab). Mostrar primeiro a janela preta do “compartilhar link”, com o QR Code, para a banca apontar o celular. Depois seguir os 8 passos do slide anterior no navegador. Ao terminar, voltar à apresentação no slide final, para as perguntas.");
+  s.addNotes("Deixar a banca apontar o celular para o QR Code deste slide, que abre acervo-ciesa.onrender.com. Depois trocar para o navegador (Alt+Tab), já aberto no site, e seguir os 8 passos do slide anterior. Ao terminar, voltar à apresentação no slide final, para as perguntas.");
 }
 
 /* ==================================================== 17. fechamento */

@@ -85,8 +85,11 @@ Estes três não dependem de programação, e sim de dados que a instituição t
 - **Bibliografia por disciplina.** Não consta dos relatórios. O filtro por curso
   usa um agrupamento de áreas proposto pelo projeto, declarado na tela como
   provisório, a validar com as coordenações.
-- **Infraestrutura.** O sistema roda em servidor local. A operação institucional
-  exigiria hospedagem, cópia de segurança periódica e acesso restrito ao painel.
+- **Infraestrutura.** O sistema está hospedado em plano gratuito, em
+  <https://acervo-ciesa.onrender.com> (Render, com o banco no Neon), e abre sem
+  o computador da equipe. Ainda não é implantação do CIESA: a operação
+  institucional exigiria domínio próprio, plano que não durma sem acessos,
+  cópia de segurança periódica e um responsável pela manutenção.
 
 ---
 
@@ -106,8 +109,11 @@ Vale mencionar na apresentação, porque é pergunta provável da banca:
 
 ## 7. Pendências técnicas, fora do texto
 
-- [ ] **Publicar o repositório no GitHub** como *Private*. O projeto inteiro
-      existe hoje só nos computadores do grupo. São quatro commits esperando.
+- [x] **Publicar o repositório no GitHub**: está em
+      <https://github.com/dhyggao/acervo-mais>. Para o professor abrir o link,
+      a visibilidade precisa estar como *Public*.
+- [x] **Hospedar o sistema**: no ar em <https://acervo-ciesa.onrender.com>,
+      para os testes e a avaliação sem depender do computador da equipe.
 - [ ] **O manual técnico** (`Acervo-Mais-Documentacao.docx`) ainda descreve a
       tela de login antiga. Ele não faz parte da entrega no formato do modelo,
       mas, se for anexado, precisa ser regerado.

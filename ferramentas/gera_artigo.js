@@ -503,9 +503,12 @@ const corpo = [
     "real para empréstimo, que depende de um relatório de circulação ainda não fornecido pela " +
     "biblioteca. O segundo é a bibliografia por disciplina, que não consta dos relatórios e cuja " +
     "ausência obrigou o agrupamento por área descrito na seção 4.2. O terceiro é a infraestrutura: " +
-    "o sistema roda em servidor local, adequado à demonstração acadêmica, mas a operação " +
-    "institucional exigiria hospedagem, cópia de segurança periódica e integração com os sistemas " +
-    "já utilizados pela instituição."
+    "o sistema está publicado em serviços gratuitos de hospedagem, com a aplicação no Render e o " +
+    "banco de dados no Neon, e abre em endereço fixo (https://acervo-ciesa.onrender.com) sem " +
+    "depender do computador da equipe; a operação institucional, porém, exigiria domínio próprio, " +
+    "plano que não suspenda o serviço após período sem acessos, cópia de segurança periódica e " +
+    "integração com os sistemas já utilizados pela instituição. A migração para o PostgreSQL foi o " +
+    "que tornou essa publicação possível, por ser o banco oferecido por esses serviços."
   ),
   p(
     "Esses limites não decorrem de escolhas técnicas do projeto, e sim do acesso aos dados e à " +

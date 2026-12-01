@@ -11,6 +11,11 @@ e tem outro problema de acesso.
 Base atual: **3.815 publicações**, **12.240 exemplares** e **32 áreas**,
 carregadas dos 33 relatórios em PDF emitidos pela própria biblioteca.
 
+**No ar:** <https://acervo-ciesa.onrender.com>, em plano gratuito, para testes e
+avaliação. A avaliação anônima fica em
+<https://acervo-ciesa.onrender.com/avaliar.html>. Ainda não é uma implantação
+oficial do CIESA (veja [Hospedagem](#hospedagem-render--neon)).
+
 ## Como subir
 
 Precisa de Node 20 ou superior e de um servidor PostgreSQL 14 ou superior.
@@ -39,16 +44,51 @@ túnel gratuito (Cloudflare e, se ela não responder, localhost.run), deixa o li
 copiado para colar no WhatsApp e mostra um QR code. Enquanto a janela estiver
 aberta, o notebook não dorme. O link muda a cada vez que o script abre, e o do
 localhost.run pode mudar sozinho: o novo aparece na mesma janela. Para um endereço
-fixo, o caminho é hospedar o sistema.
+fixo, use o site hospedado (seção [Hospedagem](#hospedagem-render--neon)).
 
 O servidor **não sobe sozinho quando o computador liga**. Depois de reiniciar a
 máquina, o banco volta sozinho, porque o PostgreSQL é serviço do Windows, mas o Node
 precisa ser iniciado de novo. Se a tela der erro de conexão, quase sempre é isso.
 
-O sistema é **local**: `localhost` é um endereço que só existe dentro da máquina
-que está rodando o servidor. Nenhum colega alcança esse endereço do computador
-dele, e o GitHub Pages não serve este projeto, porque Pages só entrega arquivos
-estáticos e aqui há Node e banco de dados.
+Rodando assim, o sistema é **local**: `localhost` é um endereço que só existe
+dentro da máquina que está rodando o servidor. Nenhum colega alcança esse
+endereço do computador dele, e o GitHub Pages não serve este projeto, porque
+Pages só entrega arquivos estáticos e aqui há Node e banco de dados. Para acesso
+de fora, sem o computador ligado, existe a versão hospedada.
+
+## Hospedagem (Render + Neon)
+
+A versão pública roda em dois serviços gratuitos, na mesma região (Estados
+Unidos, leste), para que cada busca não atravesse o continente:
+
+- **Render**: executa o servidor Node. A configuração está em `render.yaml`
+  (Blueprint): instala só as dependências de produção, sobe com `npm start` e
+  confere `/api/saude` para saber se o serviço está vivo.
+- **Neon**: guarda o banco PostgreSQL. O conteúdo foi restaurado de um backup do
+  banco local, com a contagem conferida tabela a tabela.
+
+Para montar do zero:
+
+1. No Neon, crie um projeto na região **AWS US East 1** e restaure nele um
+   backup gerado com `pg_dump` do banco local.
+2. No Render, **New > Blueprint** e escolha este repositório. Ele lê o
+   `render.yaml` e pede dois valores:
+   - `DATABASE_URL`: o endereço de conexão do Neon (botão *Connect*, com
+     *Connection pooling* desligado). Leva a senha do banco, por isso fica só
+     no painel do Render, nunca no repositório;
+   - `URL_PUBLICA`: o endereço que o Render der ao site, usado nos QR Codes.
+3. Clique em **Deploy Blueprint**. A cada `git push` na `main`, o Render
+   publica a versão nova sozinho.
+
+O `render.yaml` já define o resto: `NODE_ENV=production` (cookie de sessão só
+por HTTPS, com o proxy do Render como confiável), `DB_SSL=1`, `DB_FUSO` em
+`America/Manaus` e um `SESSAO_SEGREDO` gerado pelo próprio Render.
+
+Limites do plano gratuito: o site **dorme após 15 minutos sem acesso** e o
+primeiro acesso depois disso leva cerca de 50 segundos. Antes de uma
+apresentação, abra o site alguns minutos antes. Uma implantação pelo CIESA
+pediria domínio próprio, plano sem suspensão, cópia de segurança periódica e um
+responsável pela manutenção.
 
 ## Levar para outro computador
 

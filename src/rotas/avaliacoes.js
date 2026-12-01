@@ -63,9 +63,10 @@ const JANELA_MS = 60 * 60 * 1000;
 const MAXIMO_POR_JANELA = 5;
 const envios = new Map();
 
-/* pelo link publico, toda requisicao chega do proprio tunel, em localhost; o
-   endereco de quem respondeu vem no cabecalho que o tunel acrescenta. Sem
-   isso, o limite valeria para todos os respondentes somados. */
+/* pelo tunel ou pela hospedagem, toda requisicao chega do proxy, e nao de
+   quem respondeu; o endereco real vem no cabecalho que o proxy acrescenta
+   (cf-connecting-ip, ou x-forwarded-for). Sem isso, o limite valeria para
+   todos os respondentes somados. */
 function enderecoDeQuemEnvia(req) {
   const repassado = req.get("cf-connecting-ip") ||
     String(req.get("x-forwarded-for") || "").split(",")[0].trim();
