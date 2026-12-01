@@ -1277,7 +1277,7 @@ if (CURTA) {
     x: 0.7, y: 6.6, w: 11.95, h: 0.4, isTextBox: true, margin: 0,
     fontFace: SANS, fontSize: 12.5, color: MUDO, italic: true, align: "center",
   });
-  s.addNotes("Antes de começar: abrir acervo-ciesa.onrender.com no navegador uns minutos antes (o plano gratuito dorme e leva cerca de 50 segundos para acordar), notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, usar o atalho “abrir sistema”: tudo funciona no notebook, com o banco local, e só o celular fica de fora.");
+  s.addNotes("Antes de começar: abrir acervo-ciesa.onrender.com no navegador uns minutos antes (o plano gratuito dorme e leva cerca de 50 segundos para acordar), notebook na tomada, conta de aluno à mão para a reserva e login admin@ciesa.br para o painel. Se a internet cair, rodar npm start no notebook: tudo funciona com o banco local, e só o celular fica de fora.");
 }
 
 /* PNG do QR Code em data URL. A biblioteca qrcode so gera imagem de forma

@@ -41,22 +41,10 @@ npm start
 O catálogo abre em <http://localhost:3000>. Para encerrar, `Ctrl+C` na janela do
 terminal.
 
-**No Windows, sem terminal:** dê um duplo clique em `iniciar.bat`. Ele confere o
-Node, confere o `.env`, instala as dependências na primeira vez, sobe o servidor
-e abre o navegador. Deixe a janela preta aberta enquanto estiver usando o site:
-fechá-la desliga o catálogo.
-
-**Para outras pessoas testarem pelo celular:** dê um duplo clique em
-`compartilhar.bat`. Ele liga o servidor se precisar, abre um link público por um
-túnel gratuito (Cloudflare e, se ela não responder, localhost.run), deixa o link
-copiado para colar no WhatsApp e mostra um QR code. Enquanto a janela estiver
-aberta, o notebook não dorme. O link muda a cada vez que o script abre, e o do
-localhost.run pode mudar sozinho: o novo aparece na mesma janela. Para um endereço
-fixo, use o site hospedado (seção [Hospedagem](#hospedagem-render--neon)).
-
 O servidor **não sobe sozinho quando o computador liga**. Depois de reiniciar a
-máquina, o banco volta sozinho, porque o PostgreSQL é serviço do Windows, mas o Node
-precisa ser iniciado de novo. Se a tela der erro de conexão, quase sempre é isso.
+máquina, o banco volta sozinho, porque o PostgreSQL roda como serviço, mas o Node
+precisa ser iniciado de novo com `npm start`. Se a tela der erro de conexão,
+quase sempre é isso.
 
 Rodando assim, o sistema é **local**: `localhost` é um endereço que só existe
 dentro da máquina que está rodando o servidor. Nenhum colega alcança esse
@@ -97,15 +85,6 @@ primeiro acesso depois disso leva cerca de 50 segundos. Antes de uma
 apresentação, abra o site alguns minutos antes. Uma implantação pelo CIESA
 pediria domínio próprio, plano sem suspensão, cópia de segurança periódica e um
 responsável pela manutenção.
-
-## Instalar em outro computador (Windows)
-
-Num computador novo, dois cliques em `INSTALAR.bat` abrem o
-`preparar-computador.ps1` como administrador. Ele instala Node e PostgreSQL,
-instala as dependências, restaura o banco a partir do backup mais recente em
-`backups/` e cria o administrador. A pasta `backups/` não vai para o GitHub,
-porque a cópia do banco tem dados pessoais; sem ela, o banco é montado com os
-comandos da seção [Como subir](#como-subir).
 
 ## Como importar as listas da biblioteca
 
