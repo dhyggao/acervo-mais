@@ -29,9 +29,16 @@ const rotasAvaliacoes = require("./rotas/avaliacoes");
 const { consultar } = require("./db");
 
 const app = express();
-const PORTA = Number(process.env.PORTA || 3000);
+/* PORT e a variavel que servicos de hospedagem, como o Render, usam para
+   dizer em que porta o sistema deve escutar */
+const PORTA = Number(process.env.PORTA || process.env.PORT || 3000);
 
 app.disable("x-powered-by");
+
+/* hospedado, o HTTPS termina no proxy do servico e o pedido chega aqui em
+   http. Sem confiar no proxy, o Express acha que a conexao nao e segura e
+   nao grava o cookie de sessao, que em producao e secure: ninguem entraria. */
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 /* compacta as respostas: o CSS cai de 46 KB para 11 KB, o que decide se a
    pagina carrega inteira num celular em rede movel ou atras de um tunel */

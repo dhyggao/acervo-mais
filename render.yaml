@@ -1,0 +1,30 @@
+# Hospedagem do Acervo+ no Render (plano gratuito).
+# No Render: New > Blueprint > escolher este repositorio. O banco fica no Neon;
+# o endereco dele (DATABASE_URL) e preenchido no painel do Render, nunca aqui,
+# porque leva a senha do banco.
+services:
+  - type: web
+    name: acervo-ciesa
+    runtime: node
+    plan: free
+    # sem as dependencias de desenvolvimento: geradores de slides e documentos
+    # e o migrador antigo do MariaDB nao rodam no servidor
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: "1"
+      - key: SESSAO_SEGREDO
+        generateValue: true
+      - key: SESSAO_HORAS
+        value: "12"
+      - key: UPLOAD_MAX_MB
+        value: "25"
+      - key: DATABASE_URL
+        sync: false
+      # endereco publico do proprio site, usado nos QR Codes das estantes
+      - key: URL_PUBLICA
+        sync: false
