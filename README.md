@@ -182,11 +182,19 @@ banco de destino antes de copiar. Instalações novas não precisam dele.
 |---|---|
 | visitante | consultar o acervo |
 | aluno | consultar e manter a lista de interesse |
-| bibliotecário | importar listas, ver relatórios e a lista de alunos |
-| admin | tudo, mais ativar e desativar contas |
+| bibliotecário | importar listas, ver relatórios e a lista de alunos, redefinir senha de aluno |
+| admin | tudo, mais ativar e desativar contas e redefinir senha de bibliotecário |
 
 O bloqueio está no servidor. Esconder um botão na tela é conveniência, não
 segurança.
+
+**Esqueceu a senha?** O sistema não envia e-mail. O aluno vai ao balcão com
+documento com foto, e o bibliotecário clica em **Redefinir**, na tela
+**Alunos** do painel. Aparece uma senha provisória (por exemplo
+`Livro-482731`), uma única vez, para passar à pessoa. A senha antiga deixa de
+valer, quem estava logado naquela conta é desconectado, e o bloqueio por
+tentativas erradas é liberado. A senha do administrador não muda pelo painel:
+para ela, use `npm run criar-admin` com a nova `ADMIN_SENHA` no `.env`.
 
 ## Dados pessoais
 

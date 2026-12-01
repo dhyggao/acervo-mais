@@ -314,7 +314,52 @@
       { v: numero(u.marcacoes), classe: "num" },
       dataHora(u.criado_em),
       u.ultimo_acesso ? dataHora(u.ultimo_acesso) : "nunca entrou",
+      { v: u.perfil === "admin" ? "—" : "", classe: "acaoSenha" },
     ]);
+    /* como na fila: o botao entra depois, porque preencher() so escreve texto */
+    const linhas = document.querySelectorAll("#tabUsuarios tr");
+    dados.itens.forEach(function (conta, i) {
+      const celula = linhas[i] && linhas[i].querySelector(".acaoSenha");
+      if (celula && conta.perfil !== "admin") celula.appendChild(botaoRedefinirSenha(conta));
+    });
+  }
+
+  /* O aluno que esqueceu a senha vai ao balcao com documento. A senha nova
+     aparece uma vez, na propria linha, para o bibliotecario passar a ele; ao
+     recarregar a lista, some da tela. */
+  function botaoRedefinirSenha(conta) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "btExport";
+    botao.textContent = "Redefinir";
+    botao.onclick = async function () {
+      const confirmar = window.confirm(
+        "Redefinir a senha de " + conta.nome + "?\n\n" +
+        "Confira o documento com foto antes. A senha atual deixa de valer e o " +
+        "sistema mostra uma senha provisória para você passar à pessoa."
+      );
+      if (!confirmar) return;
+      botao.disabled = true;
+      const resposta = await fetch("/api/usuarios/" + conta.id + "/redefinir-senha", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+      });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        botao.disabled = false;
+        window.alert(dados.erro || "Não foi possível redefinir a senha.");
+        return;
+      }
+      const celula = botao.parentNode;
+      celula.textContent = "";
+      const rotulo = document.createElement("span");
+      rotulo.textContent = "Nova senha: ";
+      const senha = document.createElement("strong");
+      senha.textContent = dados.senha;
+      senha.style.userSelect = "all";
+      celula.append(rotulo, senha);
+    };
+    return botao;
   }
 
   /* --------------------------------------------------------- relatorios */

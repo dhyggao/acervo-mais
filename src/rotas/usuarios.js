@@ -12,7 +12,8 @@
  *         devolve termos de busca por aluno, nem os titulos que ele marcou.
  *         O numero de marcacoes aparece; a lista de quais, nao.
  *
- * Senha nunca sai daqui em nenhuma forma, nem o hash.
+ * Senha nunca sai daqui em nenhuma forma, nem o hash. A unica excecao e a
+ * senha provisoria da redefinicao, devolvida uma vez a quem a gerou.
  */
 
 const express = require("express");
@@ -20,8 +21,14 @@ const { rota, ErroDeUso } = require("../middleware/erros");
 const { exigirBiblioteca } = require("../middleware/permissao");
 const { consultar, executar } = require("../db");
 const { normalizar } = require("../servicos/texto");
+const bcrypt = require("bcrypt");
+const limitador = require("../middleware/limitador");
+const { gerarSenhaProvisoria } = require("../servicos/senha");
 
 const roteador = express.Router();
+
+/* o mesmo custo do cadastro, em rotas/auth.js */
+const CUSTO_BCRYPT = 12;
 
 const POR_PAGINA = 50;
 
@@ -130,6 +137,57 @@ roteador.patch(
     if (resultado.afetadas === 0) throw new ErroDeUso(404, "Conta não encontrada.");
 
     res.json({ ok: true, ativo });
+  })
+);
+
+/**
+ * POST /api/usuarios/:id/redefinir-senha
+ * Para quem esqueceu a senha: o sistema nao envia e-mail, entao o aluno vai ao
+ * balcao com documento, e o bibliotecario gera aqui uma senha provisoria.
+ *
+ * A senha nova aparece uma unica vez, nesta resposta, para ser passada ao
+ * aluno; no banco fica so o hash, como todas as outras. Quem estiver logado
+ * naquela conta e desconectado, e o bloqueio por tentativas erradas e
+ * liberado, porque foi justamente errando a senha que o aluno chegou aqui.
+ *
+ * Quem pode: bibliotecario e admin, em contas de aluno; so o admin, em contas
+ * de bibliotecario. Conta de admin nao e redefinida por aqui (para isso
+ * existe npm run criar-admin, no servidor), nem a propria conta.
+ */
+roteador.post(
+  "/usuarios/:id/redefinir-senha",
+  exigirBiblioteca,
+  rota(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) throw new ErroDeUso(400, "Conta inválida.");
+    if (id === req.session.usuarioId) {
+      throw new ErroDeUso(422, "A sua própria senha não é redefinida por aqui.");
+    }
+
+    const [conta] = await consultar(
+      "SELECT id, email, matricula, perfil FROM usuario WHERE id = ?",
+      [id]
+    );
+    if (!conta) throw new ErroDeUso(404, "Conta não encontrada.");
+    if (conta.perfil === "admin") {
+      throw new ErroDeUso(403, "A senha do administrador não é redefinida pelo painel.");
+    }
+    if (conta.perfil === "bibliotecario" && req.session.perfil !== "admin") {
+      throw new ErroDeUso(403, "Apenas o administrador redefine a senha de bibliotecários.");
+    }
+
+    const senha = gerarSenhaProvisoria();
+    const hash = await bcrypt.hash(senha, CUSTO_BCRYPT);
+    await executar("UPDATE usuario SET senha_hash = ? WHERE id = ?", [hash, id]);
+
+    /* derruba as sessoes abertas daquela conta: se alguem entrou com a senha
+       antiga, deixa de entrar */
+    await executar("DELETE FROM sessions WHERE (sess::jsonb ->> 'usuarioId') = ?", [String(id)]);
+
+    limitador.limparSucesso(conta.email);
+    if (conta.matricula) limitador.limparSucesso(conta.matricula);
+
+    res.json({ ok: true, senha });
   })
 );
 
