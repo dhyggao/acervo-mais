@@ -7,6 +7,9 @@ services:
     name: acervo-ciesa
     runtime: node
     plan: free
+    # mesma regiao do banco no Neon (AWS US East 1): o site consulta o banco a
+    # cada busca, e os dois longe um do outro deixariam tudo lento
+    region: virginia
     # sem as dependencias de desenvolvimento: geradores de slides e documentos
     # e o migrador antigo do MariaDB nao rodam no servidor
     buildCommand: npm ci --omit=dev
