@@ -75,7 +75,8 @@
       texto:
         "<p>O Acervo+ não envia e-mail de recuperação. Para voltar a entrar, procure o " +
         "balcão da biblioteca com um documento com foto: um bibliotecário redefine a " +
-        "sua senha na hora, pelo painel de gestão.</p>" +
+        "sua senha na hora, pelo painel de gestão. Depois de entrar com a senha " +
+        "provisória, use <b>Trocar senha</b>, no topo da página, para escolher a sua.</p>" +
         "<p>Se você ainda não tem conta neste sistema, use a aba <b>Criar conta</b>.</p>",
     },
     suporte: {

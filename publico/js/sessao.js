@@ -71,11 +71,130 @@ const Sessao = (function () {
     nav.appendChild(link("Minha lista", "interesses.html"));
     if (daBiblioteca()) nav.appendChild(link("Gestão", "admin.html"));
 
+    const trocar = document.createElement("button");
+    trocar.type = "button";
+    trocar.textContent = "Trocar senha";
+    trocar.onclick = abrirTrocaSenha;
+    nav.appendChild(trocar);
+
     const botao = document.createElement("button");
     botao.type = "button";
     botao.textContent = "Sair";
     botao.onclick = sair;
     nav.appendChild(botao);
+  }
+
+  /* ---------------------------------------------------- trocar a senha */
+
+  function campoSenha(id, rotulo, autocomplete) {
+    const div = document.createElement("div");
+    div.className = "dlgCampo";
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = rotulo;
+    const input = document.createElement("input");
+    input.id = id;
+    input.type = "password";
+    input.required = true;
+    input.autocomplete = autocomplete;
+    div.append(label, input);
+    return div;
+  }
+
+  /* o dialogo e montado uma vez, na primeira abertura, e serve a todas as
+     telas: so precisa do sessao.js, que todas ja carregam */
+  function montarDialogo() {
+    const dlg = document.createElement("dialog");
+    dlg.className = "dlgSenha";
+    dlg.setAttribute("aria-labelledby", "dlgSenhaTitulo");
+
+    const form = document.createElement("form");
+    form.noValidate = true;
+
+    const titulo = document.createElement("h2");
+    titulo.id = "dlgSenhaTitulo";
+    titulo.textContent = "Trocar senha";
+
+    const ajuda = document.createElement("p");
+    ajuda.className = "dlgAjuda";
+    ajuda.textContent =
+      "Se você recebeu uma senha provisória no balcão, digite-a como senha atual. " +
+      "A nova senha precisa de pelo menos 8 caracteres.";
+
+    const recado = document.createElement("p");
+    recado.className = "dlgRecado";
+    recado.setAttribute("role", "alert");
+    recado.hidden = true;
+
+    const botoes = document.createElement("div");
+    botoes.className = "dlgBotoes";
+    const cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.className = "dlgSecundario";
+    cancelar.textContent = "Cancelar";
+    cancelar.onclick = () => dlg.close();
+    const salvar = document.createElement("button");
+    salvar.type = "submit";
+    salvar.className = "dlgPrimario";
+    salvar.textContent = "Salvar nova senha";
+    botoes.append(cancelar, salvar);
+
+    form.append(
+      titulo, ajuda,
+      campoSenha("senhaAtual", "Senha atual", "current-password"),
+      campoSenha("senhaNova", "Nova senha", "new-password"),
+      campoSenha("senhaConfirma", "Repita a nova senha", "new-password"),
+      recado, botoes
+    );
+    dlg.appendChild(form);
+    document.body.appendChild(dlg);
+
+    function avisar(texto, bom) {
+      recado.textContent = texto;
+      recado.classList.toggle("bom", Boolean(bom));
+      recado.hidden = false;
+    }
+
+    form.onsubmit = async function (evento) {
+      evento.preventDefault();
+      const atual = form.querySelector("#senhaAtual").value;
+      const nova = form.querySelector("#senhaNova").value;
+      const confirma = form.querySelector("#senhaConfirma").value;
+      if (!atual || !nova) return avisar("Preencha a senha atual e a nova.");
+      if (nova.length < 8) return avisar("A nova senha precisa de pelo menos 8 caracteres.");
+      if (nova !== confirma) return avisar("A nova senha e a repetição não são iguais.");
+
+      salvar.disabled = true;
+      const resposta = await fetch("/api/auth/senha", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ senhaAtual: atual, senhaNova: nova }),
+      }).catch(() => null);
+      salvar.disabled = false;
+      const dados = resposta ? await resposta.json().catch(() => ({})) : {};
+      if (!resposta || !resposta.ok) {
+        return avisar(dados.erro || "Não foi possível trocar a senha. Tente de novo.");
+      }
+      form.reset();
+      avisar("Senha trocada. Use a nova senha da próxima vez que entrar.", true);
+      salvar.hidden = true;
+      cancelar.textContent = "Fechar";
+    };
+
+    dlg.addEventListener("close", function () {
+      form.reset();
+      recado.hidden = true;
+      salvar.hidden = false;
+      cancelar.textContent = "Cancelar";
+    });
+    return dlg;
+  }
+
+  let dialogo = null;
+  function abrirTrocaSenha() {
+    if (!dialogo) dialogo = montarDialogo();
+    dialogo.showModal();
+    dialogo.querySelector("#senhaAtual").focus();
   }
 
   /**

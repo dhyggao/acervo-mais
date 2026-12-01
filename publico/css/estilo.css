@@ -1175,3 +1175,34 @@ svg.focado .barraS1:not(.ativa){opacity:.45}
 .formAvaliacao .campo textarea{resize:vertical}
 /* .campo e flex: sem isto o atributo hidden do campo de curso nao esconde */
 .formAvaliacao .campo[hidden]{display:none}
+
+/* ---- Trocar senha (dialogo aberto pelo topo, em qualquer tela) ---- */
+.dlgSenha{
+  width:min(420px,calc(100vw - 32px));padding:0;border:1px solid var(--linha);
+  border-radius:var(--raio);background:var(--papel);color:var(--tinta);box-shadow:var(--sombra);
+}
+.dlgSenha::backdrop{background:rgba(8,14,32,.55)}
+.dlgSenha form{padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.dlgSenha h2{margin:0;font-size:19px}
+.dlgAjuda{margin:0;font-size:13px;line-height:1.5;color:var(--tinta-fraca)}
+.dlgCampo{display:flex;flex-direction:column;gap:5px}
+.dlgCampo label{font-size:13px;font-weight:600}
+.dlgCampo input{
+  font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--linha-forte);
+  border-radius:var(--raio-p);background:var(--papel);color:var(--tinta);
+}
+.dlgCampo input:focus-visible{outline:3px solid var(--foco);outline-offset:1px}
+.dlgRecado{
+  margin:0;padding:9px 12px;font-size:13.5px;border-radius:var(--raio-p);
+  background:var(--alerta-suave);border:1px solid var(--alerta-linha);color:var(--alerta-texto);
+}
+.dlgRecado.bom{background:var(--verde-suave);border-color:var(--verde-linha);color:var(--verde-texto)}
+.dlgRecado[hidden]{display:none}
+.dlgBotoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}
+.dlgBotoes button{
+  font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:var(--raio-p);
+  cursor:pointer;border:1px solid var(--linha-forte);background:transparent;color:var(--tinta);
+}
+.dlgBotoes .dlgPrimario{background:var(--azul);border-color:var(--azul);color:var(--sobre-acento)}
+.dlgBotoes button[hidden]{display:none}
+.dlgBotoes button:focus-visible{outline:3px solid var(--foco);outline-offset:2px}

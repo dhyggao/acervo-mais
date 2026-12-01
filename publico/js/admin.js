@@ -357,7 +357,10 @@
       const senha = document.createElement("strong");
       senha.textContent = dados.senha;
       senha.style.userSelect = "all";
-      celula.append(rotulo, senha);
+      const dica = document.createElement("small");
+      dica.style.display = "block";
+      dica.textContent = "Ao entrar, a pessoa troca em “Trocar senha”, no topo.";
+      celula.append(rotulo, senha, dica);
     };
     return botao;
   }

@@ -168,6 +168,58 @@ roteador.post(
 );
 
 /**
+ * POST /api/auth/senha
+ * Troca da propria senha, por quem esta logado. E o passo seguinte a
+ * redefinicao no balcao: o aluno entra com a senha provisoria e escolhe a sua.
+ *
+ * Pede a senha atual: sem ela, quem achasse o computador da biblioteca com a
+ * sessao de outra pessoa aberta poderia tomar a conta. Erros seguidos na senha
+ * atual caem no mesmo limite do login. As outras sessoes da conta sao
+ * encerradas; a desta tela continua.
+ */
+roteador.post(
+  "/auth/senha",
+  exigirLogin,
+  rota(async (req, res) => {
+    const id = req.session.usuarioId;
+    const atual = String(req.body.senhaAtual || "");
+    const nova = String(req.body.senhaNova || "");
+
+    if (!atual || !nova) throw new ErroDeUso(422, "Informe a senha atual e a nova.");
+    if (nova.length < SENHA_MINIMA) {
+      throw new ErroDeUso(422, `A nova senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`);
+    }
+    if (nova === atual) throw new ErroDeUso(422, "A nova senha precisa ser diferente da atual.");
+
+    const chaveLimite = "troca-senha:" + id;
+    if (limitador.bloqueado(chaveLimite)) {
+      throw new ErroDeUso(429, "Muitas tentativas seguidas. Aguarde 15 minutos e tente de novo.");
+    }
+
+    const [conta] = await consultar("SELECT senha_hash FROM usuario WHERE id = ? AND ativo", [id]);
+    if (!conta) {
+      req.session.destroy(() => {});
+      throw new ErroDeUso(401, "Entre na sua conta para continuar.");
+    }
+    /* 422, e nao 401: a sessao continua valida, so a senha digitada nao */
+    if (!(await bcrypt.compare(atual, conta.senha_hash))) {
+      limitador.registrarFalha(chaveLimite);
+      throw new ErroDeUso(422, "A senha atual não confere.");
+    }
+
+    const hash = await bcrypt.hash(nova, CUSTO_BCRYPT);
+    await executar("UPDATE usuario SET senha_hash = ? WHERE id = ?", [hash, id]);
+    await executar(
+      "DELETE FROM sessions WHERE (sess::jsonb ->> 'usuarioId') = ? AND sid <> ?",
+      [String(id), req.sessionID]
+    );
+    limitador.limparSucesso(chaveLimite);
+
+    res.json({ ok: true });
+  })
+);
+
+/**
  * POST /api/auth/logout
  */
 roteador.post(
