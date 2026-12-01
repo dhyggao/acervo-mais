@@ -11,10 +11,10 @@ O arquivo `Acervo-Mais-Artigo.docx` está pronto no formato do modelo, mas tem
 campos entre colchetes que só você pode preencher. No Word, use **Ctrl+L** e
 procure por `[` para achar todos:
 
-- [ ] `[NOME DO ACADÊMICO]` — a capa dos slides traz os três nomes do grupo:
-      Aryane Vivian Nascimento Gomes, José Lima da Mota Neto e Rodrigo Miranda
-      Braga. **Perguntar à professora** se a entrega é individual ou em grupo,
-      porque o modelo do CIESA prevê um autor só.
+- [ ] `[NOME DO ACADÊMICO]` — a capa dos slides traz os dois nomes do grupo:
+      José Lima da Mota Neto e Rodrigo Miranda Braga. **Perguntar à professora**
+      se a entrega é individual ou em grupo, porque o modelo do CIESA prevê um
+      autor só.
 - [ ] `[E-MAIL INSTITUCIONAL]` na nota de rodapé número 1.
 - [ ] `[NOME DO TUTOR EXTERNO]` e a nota de rodapé número 2.
 - [ ] `[DD/MM/AAAA]` da entrega, logo abaixo do nome da instituição.

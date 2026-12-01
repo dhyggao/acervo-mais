@@ -175,8 +175,6 @@ const folhaRosto = [
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 100 },
     children: [new TextRun({ text: "Equipe", bold: true, size: 22, color: NAVY })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 40 },
-    children: [new TextRun({ text: "Aryane Vivian Nascimento Gomes", size: 22 })] }),
-  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 40 },
     children: [new TextRun({ text: "José Lima da Mota Neto", size: 22 })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1000 },
     children: [new TextRun({ text: "Rodrigo Miranda Braga", size: 22 })] }),
